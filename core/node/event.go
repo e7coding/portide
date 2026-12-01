@@ -68,7 +68,7 @@ func bodySummary(b HistoryBody) string {
 	case len(b.Files) == 1:
 		return path.Base(b.Files[0].Path)
 	case len(b.Files) > 1:
-		return i18n.Tf("%s 等 %d 个文件", path.Base(b.Files[0].Path), len(b.Files))
+		return i18n.Tf("%s 和另外 %d 个文件", path.Base(b.Files[0].Path), len(b.Files)-1)
 	case len(b.Texts) > 0:
 		t := b.Texts[0]
 		if utf8.RuneCountInString(t) > notifyPreviewRunes {

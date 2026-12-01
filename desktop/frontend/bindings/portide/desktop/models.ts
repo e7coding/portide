@@ -30,6 +30,16 @@ export class DesktopPrefs {
     "updateCheck": boolean;
 
     /**
+     * 收到的消息只是一个网页链接时，自动用默认浏览器打开（默认关）
+     */
+    "openLinks": boolean;
+
+    /**
+     * 装了右键菜单"用 Portide 发送"（默认没装）
+     */
+    "contextMenu": boolean;
+
+    /**
      * 只读：这台机器的桌面有没有托盘
      */
     "hasTray": boolean;
@@ -57,6 +67,12 @@ export class DesktopPrefs {
         }
         if (!("updateCheck" in $$source)) {
             this["updateCheck"] = false;
+        }
+        if (!("openLinks" in $$source)) {
+            this["openLinks"] = false;
+        }
+        if (!("contextMenu" in $$source)) {
+            this["contextMenu"] = false;
         }
         if (!("hasTray" in $$source)) {
             this["hasTray"] = false;

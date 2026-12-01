@@ -22,6 +22,9 @@ type Settings struct {
 	HistoryDays int    `json:"historyDays"` // 0 表示永久保留
 	QueueDays   int    `json:"queueDays"`
 	Notify      bool   `json:"notify"`     // 收到、发送失败、待确认时发系统通知
+	SortByType  bool   `json:"sortByType"` // 收到的文件按类型放进子文件夹（图片、视频、文档……）
+	ShareDir    string `json:"shareDir"`   // 共享给设备圈的文件夹（只读）；为空表示不共享
+	CanShare    bool   `json:"canShare"`   // 本机能共享文件夹（桌面端）
 	ListenPort  int    `json:"listenPort"` // 监听端口；0 表示自动选择（M3c）
 	ActualPort  int    `json:"actualPort"` // 守护进程正在监听的端口
 }
@@ -53,7 +56,7 @@ func (s *Service) Settings() (Settings, error) {
 		return Settings{}, uiError(err)
 	}
 	p := n.ReceivePolicy()
-	st := Settings{SaveDir: dir, ReceiveMode: p.Mode, AskAbove: p.Above, HistoryDays: n.HistoryDays(), QueueDays: n.QueueDays(), Notify: n.Notify(), ListenPort: n.ListenPort()}
+	st := Settings{SaveDir: dir, ReceiveMode: p.Mode, AskAbove: p.Above, HistoryDays: n.HistoryDays(), QueueDays: n.QueueDays(), Notify: n.Notify(), SortByType: n.SortByType(), ShareDir: n.ShareDir(), CanShare: s.cfg.Share, ListenPort: n.ListenPort()}
 	if ap, err := netip.ParseAddrPort(n.Addr()); err == nil {
 		st.ActualPort = int(ap.Port())
 	}
@@ -198,6 +201,15 @@ func (s *Service) SetNotify(on bool) error {
 		return err
 	}
 	return uiError(n.SetNotify(on))
+}
+
+// SetSortByType 打开或关闭按类型整理收到的文件（只影响之后收到的）。
+func (s *Service) SetSortByType(on bool) error {
+	n, err := s.node()
+	if err != nil {
+		return err
+	}
+	return uiError(n.SetSortByType(on))
 }
 
 // ClearHistory 清空全部历史，返回清掉的条数。

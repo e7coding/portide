@@ -13,6 +13,8 @@ const (
 	MetaReceivePolicy = "receive_policy" // 接收策略："auto" | "ask" | "ask-above:<字节数>"
 	MetaQueueDays     = "queue_days"     // 排队任务的保留天数；为空时用默认值
 	MetaNotify        = "notify"         // 通知开关："off" 表示关闭，其他（包括没有设置）表示开启（M3b）
+	MetaSortByType    = "sort_by_type"   // 收到的文件按类型放进子文件夹："on" 表示打开，默认关闭
+	MetaShareDir      = "share_dir"      // 共享给设备圈的文件夹（只读）；为空表示不共享
 )
 
 // 发送任务状态。
@@ -376,6 +378,24 @@ func (s *Store) DeleteIncoming(k IncomingKey) error {
 // IncomingTops 返回所有尚未结束的接收（进行中或中断）占用的顶层名字。新的接收不能再用这些名字，
 // 否则两个传输会写进同一个文件夹，或者争同一个文件名。
 func (s *Store) IncomingTops() ([]string, error) {
+	paths, err := s.IncomingPaths()
+	if err != nil {
+		return nil, err
+	}
+	seen := map[string]bool{}
+	var out []string
+	for _, p := range paths {
+		top, _, _ := strings.Cut(p, "/")
+		if !seen[top] {
+			seen[top] = true
+			out = append(out, top)
+		}
+	}
+	return out, nil
+}
+
+// IncomingPaths 返回全部未结束接收的条目路径（去重，不含文本条目）。
+func (s *Store) IncomingPaths() ([]string, error) {
 	// 路径是密文（每次加密的结果都不同），只能读出来解密后在 Go 里去重。
 	rows, err := s.db.Query(`SELECT path FROM incoming_items`)
 	if err != nil {
@@ -393,14 +413,11 @@ func (s *Store) IncomingTops() ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
-		if p == "" {
+		if p == "" || seen[p] {
 			continue
 		}
-		top, _, _ := strings.Cut(p, "/")
-		if !seen[top] {
-			seen[top] = true
-			out = append(out, top)
-		}
+		seen[p] = true
+		out = append(out, p)
 	}
 	return out, rows.Err()
 }

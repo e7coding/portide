@@ -103,7 +103,7 @@ test('entering a code with several other devices names the first and counts them
   renderOpen();
   await user.click(await screen.findByRole('button', { name: '输入配对码' }));
   expect(
-    await screen.findByText('如果对方只有它自己，它会加入这个设备圈；如果对方也有其他设备，两个设备圈会合并：这台设备所在的设备圈（还有「工作本」等 2 台）并入对方的。历史记录和设置都保留。'),
+    await screen.findByText('如果对方只有它自己，它会加入这个设备圈；如果对方也有其他设备，两个设备圈会合并：这台设备所在的设备圈（还有「工作本」和另外 1 台）并入对方的。历史记录和设置都保留。'),
   ).toBeInTheDocument();
 });
 

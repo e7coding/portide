@@ -60,7 +60,7 @@ func TestPlanCollectsFolderAndSkipsSymlinks(t *testing.T) {
 	if err != nil || CheckOffer(o) != nil {
 		t.Fatalf("offer: %v / %v", err, CheckOffer(o))
 	}
-	if d, _ := Describe(o); d != "照片 等 2 项（2 个文件，9 B）" {
+	if d, _ := Describe(o); d != "照片 和另外 1 项（共 2 个文件，9 B）" {
 		t.Errorf("Describe = %q", d)
 	}
 }

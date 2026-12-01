@@ -242,7 +242,7 @@ func Describe(o *pb.Offer) (string, int64) {
 	case len(tops) == 1:
 		desc = i18n.Tf("%s（%d 个文件，%s）", tops[0], files, FormatSize(total))
 	default:
-		desc = i18n.Tf("%s 等 %d 项（%d 个文件，%s）", tops[0], len(tops), files, FormatSize(total))
+		desc = i18n.Tf("%s 和另外 %d 项（共 %d 个文件，%s）", tops[0], len(tops)-1, files, FormatSize(total))
 	}
 	if texts > 0 {
 		desc += i18n.Tf(" 和 %d 段文本", texts)

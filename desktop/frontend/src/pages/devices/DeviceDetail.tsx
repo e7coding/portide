@@ -1,5 +1,5 @@
 // 设备详情（M3c 设计 4.3）：头部是大头像、名字 + 铅笔（改名）、在线和连接方式、"发消息"；信息卡：连接方式、地址、
-// 最近在线、加入时间、设备指纹（分组显示，可复制）；设置卡：设备图标（四选一，只存在本机）；最下面是红色的"移出设备圈"，
+// 最近在线、加入时间、设备指纹（分组显示，可复制）；能浏览的电脑有"共享文件夹"按钮（ShareBrowser）；设置卡：设备图标（四选一，只存在本机）；最下面是红色的"移出设备圈"，
 // 二次确认（暂时确认不了设备圈是否已同步时再确认一次）。本机详情：改名、设备指纹、版本信息。
 import { useState, type ReactNode } from 'react';
 import {
@@ -7,7 +7,7 @@ import {
   ToggleButton, ToggleButtonGroup, Tooltip, Typography,
 } from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
-import { Check, Copy, MessageSquare, Pencil, Trash2, X } from 'lucide-react';
+import { Check, Copy, FolderOpen, MessageSquare, Pencil, Trash2, X } from 'lucide-react';
 import { Clipboard } from '@wailsio/runtime';
 import { Service, type Device } from '../../api/portide';
 import { errorText } from '../../api/errors';
@@ -20,6 +20,7 @@ import { DEVICE_ICONS, PATH_ICONS, type DeviceIconName } from '../../icons';
 import { fontMono } from '../../theme';
 import { useNav } from '../../store/nav';
 import { MOVE_LABELS } from './DeviceList';
+import { ShareBrowser } from './ShareBrowser';
 import { useToast } from '../../store/toast';
 import { lang, t } from '../../i18n';
 
@@ -67,6 +68,7 @@ function Detail({ d }: { d: Device }) {
   const [needsForce, setNeedsForce] = useState(false);
   const [failure, setFailure] = useState('');
   const [busy, setBusy] = useState(false);
+  const [browsing, setBrowsing] = useState(false);
   const path = PATH_ICONS[d.path];
   const canRename = check?.allowed ?? false;
   const renameBlocked = check && !check.allowed ? renameBlockedText(check.missing) : '';
@@ -181,6 +183,11 @@ function Detail({ d }: { d: Device }) {
               )}
             </Box>
           </Box>
+          {!d.self && d.canBrowse && (
+            <Button variant="tonal" startIcon={<FolderOpen size={16} />} onClick={() => setBrowsing(true)}>
+              {t('共享文件夹')}
+            </Button>
+          )}
           {!d.self && (
             <Button variant="contained" startIcon={<MessageSquare size={16} />} onClick={() => nav.openConversation(d.keyId)}>
               {t('发消息')}
@@ -249,6 +256,8 @@ function Detail({ d }: { d: Device }) {
           </Box>
         )}
       </Box>
+
+      {!d.self && <ShareBrowser device={d} open={browsing} onClose={() => setBrowsing(false)} />}
 
       <Dialog open={removing} onClose={closeRemove}>
         <DialogTitle>{t('移出「{name}」？', { name: d.name })}</DialogTitle>

@@ -43,7 +43,7 @@ A device that is on its own joins the other device's circle, whichever side ente
 ## Everyday use
 
 - **Conversations**: one per device, plus **All devices**, which shows everything. Whatever you send in a device's conversation goes to that device; in All devices, pick one or more devices above the message box first.
-- **Sending**: type and press Enter (Shift+Enter for a new line), use the paperclip for files or the folder button for folders, or paste an image with Ctrl+V. You can also drag files onto the conversation, or onto a device in the list.
+- **Sending**: type and press Enter (Shift+Enter for a new line), use the paperclip for files or the folder button for folders, or copy files or folders in Finder, File Explorer or your file manager and paste them into the window with Cmd+V (Ctrl+V on Windows and Linux); screenshots and other images paste too. On Linux, pasting files needs wl-clipboard (Wayland) or xclip (X11). You can also drag files onto the conversation, or onto a device in the list.
 - **Offline devices**: what you send waits in a queue and goes out when the device comes online.
 - **Transfers**: pause, resume or cancel sends (paused sends never expire and resume where they stopped), or stop a receive.
 - **Search**: Ctrl+K searches messages and file names.

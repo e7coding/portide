@@ -126,6 +126,50 @@ func TestPauseWhileSendingThenResume(t *testing.T) {
 	waitStatus(t, laptop, id, store.SendDone)
 }
 
+// 大文件等 Wi-Fi：超过门槛的任务停下来（不算失败、不写历史），小的照发；门槛清零后接着发完。
+func TestHoldLargeUntilUnmetered(t *testing.T) {
+	laptop, desktop := pairOnline(t, nil)
+	if err := desktop.n.SetReceivePolicy(ReceivePolicy{Mode: PolicyAsk}); err != nil {
+		t.Fatal(err)
+	}
+	inbox := func() []store.InboxEntry {
+		e, _ := desktop.n.Store().PendingInbox(time.Now())
+		return e
+	}
+	peer := desktop.n.Identity().KeyID
+	big, err := laptop.n.QueueSend(peer, plan(t, "", map[string]string{"big.bin": "0123456789"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, "offer waits in the inbox", func() bool { return len(inbox()) == 1 })
+	laptop.n.SetHoldAbove(5)
+	if !laptop.n.Held(10) || laptop.n.Held(5) {
+		t.Fatal("Held must compare against the threshold")
+	}
+	eventually(t, "large task stops", func() bool { return task(t, laptop, big).Status == store.SendInterrupted })
+	eventually(t, "receiver drops the question", func() bool { return len(inbox()) == 0 })
+
+	small, err := laptop.n.QueueSend(peer, plan(t, "", map[string]string{"s.txt": "ab"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, "small task is still offered", func() bool { return len(inbox()) == 1 })
+	if err := desktop.n.Store().DecideInbox(inbox()[0].ID, true); err != nil {
+		t.Fatal(err)
+	}
+	waitStatus(t, laptop, small, store.SendDone)
+	if o := task(t, laptop, big); o.Status != store.SendInterrupted || o.Attempts != 0 || o.Paused {
+		t.Fatalf("held task restarted, counted as a failure, or marked paused: %+v", o)
+	}
+
+	laptop.n.SetHoldAbove(0)
+	eventually(t, "held task is offered again", func() bool { return len(inbox()) == 1 })
+	if err := desktop.n.Store().DecideInbox(inbox()[0].ID, true); err != nil {
+		t.Fatal(err)
+	}
+	waitStatus(t, laptop, big, store.SendDone)
+}
+
 // pairOffline 让两台设备组成设备圈，但只运行笔记本的守护进程：台式机暂时离线，由测试决定何时 start。
 func pairOffline(t *testing.T) (laptop, desktop *testDevice) {
 	t.Helper()

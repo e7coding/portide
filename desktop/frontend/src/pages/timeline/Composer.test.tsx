@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Composer, pastedName } from './Composer';
+import { Composer, fileURIs, pastedName } from './Composer';
 import { renderWithProviders } from '../../test/render';
 import { device, self } from '../../test/fixtures';
 import { Platform, Service, resetPortideMock } from '../../test/portideMock';
@@ -22,7 +22,7 @@ test('in a device conversation the target is fixed; Enter sends, Shift+Enter and
   const user = userEvent.setup();
   renderWithProviders(<Composer conversation="DESK" devices={[self, desk, phone]} />);
   const box = screen.getByRole('textbox', { name: '输入要发送的文字' });
-  expect(box).toHaveAttribute('placeholder', '发给「台式机」… 也可以拖入文件或粘贴图片');
+  expect(box).toHaveAttribute('placeholder', '发给「台式机」… 也可以拖入或粘贴文件');
   await user.type(box, '第一行{Shift>}{Enter}{/Shift}第二行');
   fireEvent.keyDown(box, { key: 'Enter', isComposing: true });
   expect(Service.SendText).not.toHaveBeenCalled();
@@ -76,6 +76,43 @@ test('pasting an image sends it with a readable name; pasting text just types', 
 
   fireEvent.paste(box, { clipboardData: { files: [] } });
   expect(Service.SendPasted).toHaveBeenCalledTimes(1);
+});
+
+test('pasting files copied in the file manager sends them by path, anywhere in the window', async () => {
+  renderWithProviders(<Composer conversation="DESK" devices={[self, desk]} />);
+  Platform.ClipboardFiles.mockResolvedValue(['/Users/me/报告.pdf', '/Users/me/照片']);
+  // 访达复制的文件：网页只看到一个图标文件和 "Files" 类型。
+  const icon = new File([new Uint8Array([1])], '报告.pdf', { type: 'application/pdf' });
+  fireEvent.paste(screen.getByRole('textbox'), { clipboardData: { files: [icon], types: ['Files'], getData: () => '' } });
+  await waitFor(() => expect(Service.SendFiles).toHaveBeenCalledWith(['DESK'], ['/Users/me/报告.pdf', '/Users/me/照片']));
+  expect(Service.SendPasted).not.toHaveBeenCalled();
+
+  // 焦点不在输入框里（窗口的其他地方）也能粘贴发送。
+  fireEvent.paste(document.body, { clipboardData: { files: [], types: ['text/plain'], getData: () => '' } });
+  await waitFor(() => expect(Service.SendFiles).toHaveBeenCalledTimes(2));
+});
+
+test('file:// lists are sent by path; pastes into other fields are left alone', async () => {
+  renderWithProviders(
+    <>
+      <input aria-label="other" />
+      <Composer conversation="DESK" devices={[self, desk]} />
+    </>,
+  );
+  fireEvent.paste(screen.getByRole('textbox', { name: 'other' }), { clipboardData: { files: [], types: ['Files'], getData: () => '' } });
+  expect(Platform.ClipboardFiles).not.toHaveBeenCalled();
+
+  const list = 'file:///home/me/a%20b.txt\r\n';
+  fireEvent.paste(screen.getByRole('textbox', { name: '输入要发送的文字' }), {
+    clipboardData: { files: [], types: ['text/uri-list'], getData: (t: string) => (t === 'text/uri-list' ? list : '') },
+  });
+  await waitFor(() => expect(Service.SendFiles).toHaveBeenCalledWith(['DESK'], ['/home/me/a b.txt']));
+  expect(Platform.ClipboardFiles).not.toHaveBeenCalled();
+});
+
+test('fileURIs keeps local file links only', () => {
+  expect(fileURIs('# c\nfile:///tmp/x\nfile://localhost/tmp/%E6%96%87\nfile://host/y\nhttps://a/b')).toEqual(['/tmp/x', '/tmp/文']);
+  expect(fileURIs('hello')).toEqual([]);
 });
 
 test('pasted names keep real file names', () => {

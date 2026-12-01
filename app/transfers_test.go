@@ -1,6 +1,8 @@
 package app
 
 import (
+	"os"
+	"path/filepath"
 	"sync"
 	"testing"
 	"time"
@@ -299,4 +301,51 @@ func TestRetrySendRefusals(t *testing.T) {
 	if err := laptop.RetrySend(12345); err == nil || err.Error() != "这个任务已经结束" {
 		t.Fatalf("retrying an unknown task: %v", err)
 	}
+}
+
+// 大文件等 Wi-Fi：超过门槛的排队任务标成"等 Wi-Fi"，文字不受影响，暂停的显示暂停，门槛清零就不再等。
+func TestWaitingWifi(t *testing.T) {
+	laptop, desktop := pairedServices(t)
+	target := keyOf(t, desktop)
+	Stop(desktop)
+	eventually(t, "desktop offline", func() bool { return !online(t, laptop, "台式机") })
+
+	path := filepath.Join(t.TempDir(), "big.bin")
+	if err := os.WriteFile(path, make([]byte, 100), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := laptop.SendFiles([]string{target}, []string{path}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := laptop.SendText([]string{target}, "文字不等"); err != nil {
+		t.Fatal(err)
+	}
+	waiting := func() map[string]bool {
+		list, err := laptop.Transfers()
+		if err != nil || len(list.Outgoing) != 2 {
+			t.Fatalf("Transfers = %+v, %v", list, err)
+		}
+		m := map[string]bool{}
+		for _, it := range list.Outgoing {
+			m[map[bool]string{true: "file", false: "text"}[it.BytesTotal > 0]] = it.WaitingWifi
+		}
+		return m
+	}
+	if w := waiting(); w["file"] || w["text"] {
+		t.Fatalf("nothing waits without a threshold: %v", w)
+	}
+	if err := laptop.SetHoldAbove(50); err != nil {
+		t.Fatal(err)
+	}
+	if w := waiting(); !w["file"] || w["text"] {
+		t.Fatalf("only the large file waits: %v", w)
+	}
+	list, _ := laptop.Transfers()
+	for _, it := range list.Outgoing {
+		_ = laptop.PauseSend(it.ID)
+	}
+	if w := waiting(); w["file"] {
+		t.Fatalf("a paused task is shown as paused, not waiting: %v", w)
+	}
+	_ = laptop.SetHoldAbove(0)
 }

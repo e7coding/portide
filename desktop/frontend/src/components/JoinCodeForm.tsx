@@ -34,7 +34,7 @@ export function JoinCodeForm({ others, onDone }: { others: string[]; onDone: (r:
       setBusy(false);
     }
   };
-  const who = others.length > 1 ? t('「{name}」等 {n} 台', { name: others[0], n: others.length }) : t('「{name}」', { name: others[0] });
+  const who = others.length > 1 ? t('「{name}」和另外 {n} 台', { name: others[0], n: others.length - 1 }) : t('「{name}」', { name: others[0] });
   return (
     <Box component="form" onSubmit={submit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       <Typography sx={{ color: 'portide.muted' }}>{t('在另一台设备上打开"添加设备"，输入它显示的 8 位数字。')}</Typography>

@@ -127,13 +127,13 @@ func historySummary(e node.HistoryEntry) string {
 		}
 		s := i18n.Tf("文本「%s」", preview(b.Texts[0], 30))
 		if len(b.Texts) > 1 {
-			s += fmt.Sprintf(i18n.T(" 等 %d 段"), len(b.Texts))
+			s += fmt.Sprintf(i18n.T(" 和另外 %d 段"), len(b.Texts)-1)
 		}
 		return s
 	}
 	s := terminalSafe(b.Files[0].Path, false)
 	if len(b.Files) > 1 {
-		s += fmt.Sprintf(i18n.T(" 等 %d 个文件"), len(b.Files))
+		s += fmt.Sprintf(i18n.T(" 和另外 %d 个文件"), len(b.Files)-1)
 	}
 	s += i18n.Tf("（%s）", transfer.FormatSize(e.Total))
 	if len(b.Texts) > 0 {

@@ -5,6 +5,8 @@ export { Platform } from '../../bindings/portide/desktop';
 export type {
   Conversation,
   Device,
+  DropInfo,
+  DropReceived,
   InboxItem,
   JoinResult,
   Pairing,
@@ -15,6 +17,8 @@ export type {
   SearchResult,
   SendResult,
   Settings,
+  ShareEntry,
+  ShareListing,
   State,
   TimelineFile,
   TimelineItem,

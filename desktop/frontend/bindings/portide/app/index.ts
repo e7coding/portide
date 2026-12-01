@@ -9,6 +9,9 @@ export {
 export {
     Conversation,
     Device,
+    DropInfo,
+    DropReceived,
+    FetchResult,
     InboxItem,
     JoinResult,
     LeaveResult,
@@ -20,6 +23,8 @@ export {
     SearchResult,
     SendResult,
     Settings,
+    ShareEntry,
+    ShareListing,
     State,
     TimelineFile,
     TimelineItem,

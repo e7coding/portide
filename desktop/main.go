@@ -69,6 +69,7 @@ func main() {
 		}
 	}))
 	var notes *notifier
+	var links *linkOpener
 	svc = app.New(app.Config{
 		DataDir:  dir,
 		OnChange: changes.Signal,
@@ -76,11 +77,27 @@ func main() {
 			if notes != nil {
 				notes.send(e)
 			}
+			if links != nil {
+				links.received(e)
+			}
 		},
+		Share:  !serverMode,
 		Open:   func(path string) error { return current.Load().Browser.OpenFile(path) },
 		Reveal: func(path string) error { return current.Load().Env.OpenFileManager(path, true) },
 	})
 	platform := &Platform{prefs: newPrefsStore(dir, withTray), updates: update.NewChecker(dir)}
+	platform.sends = &sendQueue{wait: 400 * time.Millisecond, emit: func(paths []string) {
+		if a := current.Load(); a != nil {
+			a.Event.Emit(FilesDroppedEvent, dropPayload{Paths: paths})
+		}
+	}}
+	platform.sends.add(sendArgs(os.Args[1:])...)
+	if !serverMode {
+		refreshSendMenu(platform.prefs, log.Printf)
+	}
+	if !serverMode {
+		links = &linkOpener{svc: svc, on: func() bool { return platform.prefs.load().OpenLinks }, open: platform.OpenURL, limit: 50}
+	}
 	// 先定下界面语言：核心启动时的提示、托盘和通知都要用。
 	i18n.SetLanguage(platform.prefs.load().UILanguage)
 
@@ -113,9 +130,13 @@ func main() {
 		Services:    services,
 		Assets:      application.AssetOptions{Handler: application.BundledAssetFileServer(assets)},
 		// 同一个数据目录只能有一个桌面应用实例；再次启动时把已有的窗口提到前面。
+		// 右键菜单"用 Portide 发送"启动的第二个实例带着 --send 和文件路径：交给 sendQueue。
 		SingleInstance: &application.SingleInstanceOptions{
-			UniqueID:               "org.portide.desktop." + instanceKey(dir),
-			OnSecondInstanceLaunch: func(application.SecondInstanceData) { show() },
+			UniqueID: "org.portide.desktop." + instanceKey(dir),
+			OnSecondInstanceLaunch: func(d application.SecondInstanceData) {
+				show()
+				platform.sends.add(sendArgs(d.Args)...)
+			},
 		},
 		Mac: application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: !withTray},
 		// 收尾在主线程里执行（macOS 和 Linux 都是）：先停掉变化信号的转发（转发要回主线程刷新托盘，见 quitGate），
@@ -128,6 +149,13 @@ func main() {
 	})
 	current.Store(wapp)
 	platform.app = wapp
+	// macOS 上用"打开方式"（或把文件拖到程序坞图标上）打开文件时：和右键菜单一样处理。
+	wapp.Event.OnApplicationEvent(events.Common.ApplicationOpenedWithFile, func(e *application.ApplicationEvent) {
+		if f := e.Context().Filename(); f != "" {
+			show()
+			platform.sends.add(f)
+		}
+	})
 	if notes != nil {
 		notes.show = func() {
 			show()

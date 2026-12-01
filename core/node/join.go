@@ -215,12 +215,17 @@ func (n *Node) NearbyInviters(ctx context.Context) bool {
 
 // browsePair 在局域网里收集正在邀请的设备地址。
 func (n *Node) browsePair(ctx context.Context) []string {
+	return n.browseService(ctx, discovery.PairService)
+}
+
+// browseService 在局域网里浏览 browsePairFor，收集发布了 service 的设备地址。
+func (n *Node) browseService(ctx context.Context, service string) []string {
 	bctx, cancel := context.WithTimeout(ctx, browsePairFor)
 	defer cancel()
 	var mu sync.Mutex
 	var out []string
 	seen := map[string]bool{}
-	_ = n.discoverer().Browse(bctx, discovery.PairService, func(f discovery.Found) {
+	_ = n.discoverer().Browse(bctx, service, func(f discovery.Found) {
 		mu.Lock()
 		defer mu.Unlock()
 		for _, a := range f.Addrs {

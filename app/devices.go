@@ -42,6 +42,8 @@ type Device struct {
 	// "waiting"（还没跟过来）、"outdated"（需要先升级）、"left"（等了 30 天没有跟过来）、"elsewhere"（去了别的设备圈）。
 	Move      string `json:"move"`
 	MoveUntil int64  `json:"moveUntil"` // 等待到什么时候（Unix 毫秒）；Move 为空时是 0
+	// CanBrowse 表示能浏览这台设备的共享文件夹：它在线、能共享（电脑，版本够新）。它有没有真的共享，浏览时才知道。
+	CanBrowse bool `json:"canBrowse"`
 }
 
 // Pairing 是一次"添加设备"。
@@ -83,6 +85,7 @@ func (s *Service) Devices() ([]Device, error) {
 			dev.Icon = guessIcon(d.Name)
 		}
 		if !d.Self && d.Online {
+			dev.CanBrowse = n.CanShare(d.KeyID)
 			dev.Path = connPath(d.Addr)
 			if via, ok := relay.RelayedVia(d.Addr); ok {
 				dev.Addr = via

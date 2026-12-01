@@ -8,6 +8,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"portide/core/appdir"
@@ -56,6 +57,7 @@ type Config struct {
 	Open     func(path string) error // 用系统默认程序打开文件（由桌面运行时提供）
 	Reveal   func(path string) error // 在文件管理器里显示文件（由桌面运行时提供）
 	OnEvent  func(node.Event)        // 值得通知用户的事（M3b 系统通知），约束同 OnChange
+	Share    bool                    // 本机能共享文件夹（桌面端），见 node.Options.Share
 }
 
 // State 是界面启动时、以及每一步向导之后读取的状态。
@@ -104,9 +106,10 @@ type Service struct {
 	joining  bool // Join 正在进行：Init、LeaveCircle、再次 Join 都要排斥它，避免同时改动设备圈的密钥/签名链
 	booted   bool // ensureBootedLocked 是否已经跑过第一次 boot
 
-	speed  speedMeter // 传输页的速度估算（有自己的锁）
-	thumbs thumbCache // 缩略图缓存（有自己的锁）
-	paste  sync.Mutex // SendPasted：清理、写入和建任务一次只做一个，免得清理删掉另一次刚写的文件
+	hold   atomic.Int64 // SetHoldAbove 的门槛：每次打开核心时交给 Node（核心可能被关掉再重新打开）
+	speed  speedMeter   // 传输页的速度估算（有自己的锁）
+	thumbs thumbCache   // 缩略图缓存（有自己的锁）
+	paste  sync.Mutex   // SendPasted：清理、写入和建任务一次只做一个，免得清理删掉另一次刚写的文件
 }
 
 // New 创建服务；第一次调用任何方法时才开始启动流程（解锁、打开设备、启动核心）——
@@ -485,7 +488,7 @@ func (s *Service) boot() {
 func (s *Service) nodeOptions() node.Options {
 	return node.Options{
 		DataDir: s.cfg.DataDir, Keys: s.keys, ListenAddr: s.cfg.ListenAddr, DisableMDNS: s.cfg.DisableMDNS, PollInterval: s.cfg.PollInterval,
-		Discovery: s.cfg.Discovery, Logf: s.cfg.Logf, OnChange: s.cfg.OnChange, OnEvent: s.cfg.OnEvent,
+		Discovery: s.cfg.Discovery, Logf: s.cfg.Logf, OnChange: s.cfg.OnChange, OnEvent: s.cfg.OnEvent, Share: s.cfg.Share,
 	}
 }
 
@@ -499,6 +502,7 @@ func (s *Service) startLocked() {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	n := s.n
+	n.SetHoldAbove(s.hold.Load())
 	s.cancel, s.done, s.runErr = cancel, done, nil
 	go func() {
 		err := n.Run(ctx)

@@ -191,6 +191,16 @@ build_mac() {
   <key>CFBundleLocalizations</key><array><string>en</string><string>zh-Hans</string></array>
   <key>NSLocalNetworkUsageDescription</key><string>Portide finds and connects directly to your other devices on the local network.</string>
   <key>NSBonjourServices</key><array><string>_portide._udp</string><string>_portide-pair._udp</string></array>
+  <!-- 能用"打开方式"打开任何文件或文件夹，或拖到程序坞图标上：当作要发送的文件（desktop/sendmenu.go）。 -->
+  <key>CFBundleDocumentTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleTypeName</key><string>Any file</string>
+      <key>CFBundleTypeRole</key><string>Viewer</string>
+      <key>LSHandlerRank</key><string>Alternate</string>
+      <key>LSItemContentTypes</key><array><string>public.item</string><string>public.folder</string></array>
+    </dict>
+  </array>
 </dict>
 </plist>
 PLIST

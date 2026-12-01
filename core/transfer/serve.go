@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 	"sync"
@@ -27,6 +28,9 @@ type Receiver struct {
 	// Decide 决定是否接受一个新报价：返回拒绝原因代码（Reason*），为空表示接受，此时给出保存目录。
 	// resumed 为 true 表示这是一次中断传输的续传（之前已经接受过）。
 	Decide func(ctx context.Context, peer string, o *pb.Offer, resumed bool) (saveDir, reject string)
+	// Subdir 为 nil 或返回空串时，收到的东西直接放在保存目录下；否则放进保存目录下的这个子文件夹
+	// （桌面端"按类型整理"）。必须只看报价本身，续传时会再调用一次来确认续传记录用的是同一个子文件夹。
+	Subdir func(peer string, o *pb.Offer) string
 	OnText func(peer, text string)
 	OnFile func(peer, path string)
 	// OnEnd 在一次接收结束时调用。
@@ -245,15 +249,16 @@ func (r *Receiver) HandleOffer(ctx context.Context, peer string, str *quic.Strea
 		reject(reason)
 		return
 	}
+	sub := r.subdir(peer, saveDir, o, journal)
 	r.acceptMu.Lock()
 	if len(journal) == 0 {
 		// 新传输（不是续传）：同一台设备可能用新的传输 ID 重新发送同样的内容
 		// （例如源文件变了，refreshOffer 换了新 ID），旧的中断接收已经被对方放弃。
 		// 名字必须在 Accept 决定新报价的实际路径之前空出来，否则新的一份会被迫改名。
-		r.supersedeOrphans(peer, saveDir, o)
+		r.supersedeOrphans(peer, saveDir, sub, o)
 	}
 	in, offsets, err := Accept(o, AcceptOptions{
-		SaveDir: saveDir, Store: r.Store, Peer: peer,
+		SaveDir: saveDir, Store: r.Store, Peer: peer, Subdir: sub,
 		OnText: func(t string) {
 			if r.OnText != nil {
 				r.OnText(peer, t)
@@ -326,7 +331,7 @@ func (r *Receiver) HandleOffer(ctx context.Context, peer string, str *quic.Strea
 	close(act.done)
 	r.activeChanged()
 	if r.OnEnd != nil {
-		r.OnEnd(peer, o, Result{End: result, SaveDir: saveDir, Saved: in.Saved()})
+		r.OnEnd(peer, o, subdirResult(Result{End: result, SaveDir: saveDir, Saved: in.Saved()}, sub))
 	}
 }
 
@@ -336,7 +341,7 @@ func (r *Receiver) HandleOffer(ctx context.Context, peer string, str *quic.Strea
 // 新的一份就会被迫改名成"名称 (1)"，但其实对方根本不会再续传那次旧传输。
 // 只处理当前没有接收在用的传输（跳过 InUse 为 true 的——有连接正在处理，或还停在决定/接受阶段的，
 // 不能动；一个连接已经断开、只留下续传记录等着被判定为孤儿的接收，才是这里要处理的对象）。
-func (r *Receiver) supersedeOrphans(peer, saveDir string, o *pb.Offer) {
+func (r *Receiver) supersedeOrphans(peer, saveDir, sub string, o *pb.Offer) {
 	tops := map[string]bool{}
 	for _, it := range o.Items {
 		if it.Kind == pb.ItemKind_ITEM_KIND_TEXT {
@@ -346,8 +351,10 @@ func (r *Receiver) supersedeOrphans(peer, saveDir string, o *pb.Offer) {
 		if err != nil {
 			continue
 		}
-		top, _, _ := strings.Cut(p, "/")
-		tops[foldKey(top)] = true
+		if sub != "" {
+			p = sub + "/" + p
+		}
+		tops[foldKey(slot(p, sub))] = true
 	}
 	if len(tops) == 0 {
 		return
@@ -375,8 +382,7 @@ func (r *Receiver) supersedeOrphans(peer, saveDir string, o *pb.Offer) {
 			if it.Path == "" {
 				continue // 文本条目没有路径
 			}
-			top, _, _ := strings.Cut(it.Path, "/")
-			if tops[foldKey(top)] {
+			if tops[foldKey(slot(it.Path, sub))] {
 				hit = true
 				break
 			}
@@ -389,6 +395,50 @@ func (r *Receiver) supersedeOrphans(peer, saveDir string, o *pb.Offer) {
 		}
 		_ = dropIncoming(root, r.Store, k)
 	}
+}
+
+// subdir 决定这次接收放进哪个子文件夹（见 Receiver.Subdir）。续传时只有续传记录里的路径全都在
+// 那个子文件夹里才算（中途改了设置的话就按原样放在保存目录下，路径照旧）；保存目录下已经有同名的
+// 文件（不是文件夹）时不用子文件夹。
+func (r *Receiver) subdir(peer, saveDir string, o *pb.Offer, journal map[int]store.IncomingItem) string {
+	if r.Subdir == nil {
+		return ""
+	}
+	sub := r.Subdir(peer, o)
+	if sub == "" {
+		return ""
+	}
+	if c, err := CleanPath(sub); err != nil || c != sub || strings.Contains(sub, "/") || sub == partDir {
+		return ""
+	}
+	if len(journal) > 0 {
+		for _, it := range journal {
+			if it.Path == "" {
+				continue
+			}
+			if _, ok := trimSubdir(it.Path, sub); !ok {
+				return ""
+			}
+		}
+		return sub
+	}
+	if fi, err := os.Lstat(filepath.Join(saveDir, sub)); err == nil && !fi.IsDir() {
+		return ""
+	}
+	return sub
+}
+
+// subdirResult 把结果换成以子文件夹为保存目录：历史里记的是子文件夹和它下面的相对路径，
+// 打开、显示文件都跟着子文件夹走。
+func subdirResult(res Result, sub string) Result {
+	if sub == "" {
+		return res
+	}
+	res.SaveDir = filepath.Join(res.SaveDir, filepath.FromSlash(sub))
+	for i := range res.Saved {
+		res.Saved[i].Path, _ = trimSubdir(res.Saved[i].Path, sub)
+	}
+	return res
 }
 
 // supersede 结束同一传输仍在进行的旧接收：对端断线后用新连接续传时，本机可能还没发现旧连接已经断开。

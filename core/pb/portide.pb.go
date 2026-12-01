@@ -121,7 +121,7 @@ func (x PairDecision_Mode) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use PairDecision_Mode.Descriptor instead.
 func (PairDecision_Mode) EnumDescriptor() ([]byte, []int) {
-	return file_portide_proto_rawDescGZIP(), []int{22, 0}
+	return file_portide_proto_rawDescGZIP(), []int{27, 0}
 }
 
 // Record 是签名链中的一条记录，也是存储和传输的单位。
@@ -550,6 +550,7 @@ type Envelope struct {
 	//	*Envelope_LeaveRequest
 	//	*Envelope_CircleMove
 	//	*Envelope_RelaySettings
+	//	*Envelope_ShareRequest
 	Msg           isEnvelope_Msg `protobuf_oneof:"msg"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -655,6 +656,15 @@ func (x *Envelope) GetRelaySettings() *RelaySettings {
 	return nil
 }
 
+func (x *Envelope) GetShareRequest() *ShareRequest {
+	if x != nil {
+		if x, ok := x.Msg.(*Envelope_ShareRequest); ok {
+			return x.ShareRequest
+		}
+	}
+	return nil
+}
+
 type isEnvelope_Msg interface {
 	isEnvelope_Msg()
 }
@@ -687,6 +697,10 @@ type Envelope_RelaySettings struct {
 	RelaySettings *RelaySettings `protobuf:"bytes,7,opt,name=relay_settings,json=relaySettings,proto3,oneof"` // 设备圈的中继列表（M6a）；只发给声明了 "relays" 的设备
 }
 
+type Envelope_ShareRequest struct {
+	ShareRequest *ShareRequest `protobuf:"bytes,8,opt,name=share_request,json=shareRequest,proto3,oneof"` // 浏览、下载对方的共享文件夹；只发给声明了 "share" 的设备
+}
+
 func (*Envelope_ChainUpdate) isEnvelope_Msg() {}
 
 func (*Envelope_Offer) isEnvelope_Msg() {}
@@ -701,6 +715,330 @@ func (*Envelope_CircleMove) isEnvelope_Msg() {}
 
 func (*Envelope_RelaySettings) isEnvelope_Msg() {}
 
+func (*Envelope_ShareRequest) isEnvelope_Msg() {}
+
+type ShareRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Op:
+	//
+	//	*ShareRequest_List
+	//	*ShareRequest_Fetch
+	Op            isShareRequest_Op `protobuf_oneof:"op"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ShareRequest) Reset() {
+	*x = ShareRequest{}
+	mi := &file_portide_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ShareRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ShareRequest) ProtoMessage() {}
+
+func (x *ShareRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_portide_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ShareRequest.ProtoReflect.Descriptor instead.
+func (*ShareRequest) Descriptor() ([]byte, []int) {
+	return file_portide_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *ShareRequest) GetOp() isShareRequest_Op {
+	if x != nil {
+		return x.Op
+	}
+	return nil
+}
+
+func (x *ShareRequest) GetList() *ShareList {
+	if x != nil {
+		if x, ok := x.Op.(*ShareRequest_List); ok {
+			return x.List
+		}
+	}
+	return nil
+}
+
+func (x *ShareRequest) GetFetch() *ShareFetch {
+	if x != nil {
+		if x, ok := x.Op.(*ShareRequest_Fetch); ok {
+			return x.Fetch
+		}
+	}
+	return nil
+}
+
+type isShareRequest_Op interface {
+	isShareRequest_Op()
+}
+
+type ShareRequest_List struct {
+	List *ShareList `protobuf:"bytes,1,opt,name=list,proto3,oneof"`
+}
+
+type ShareRequest_Fetch struct {
+	Fetch *ShareFetch `protobuf:"bytes,2,opt,name=fetch,proto3,oneof"`
+}
+
+func (*ShareRequest_List) isShareRequest_Op() {}
+
+func (*ShareRequest_Fetch) isShareRequest_Op() {}
+
+type ShareList struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Path          string                 `protobuf:"bytes,1,opt,name=path,proto3" json:"path,omitempty"` // 共享文件夹下的相对路径（"/" 分隔）；空串是共享文件夹本身
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ShareList) Reset() {
+	*x = ShareList{}
+	mi := &file_portide_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ShareList) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ShareList) ProtoMessage() {}
+
+func (x *ShareList) ProtoReflect() protoreflect.Message {
+	mi := &file_portide_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ShareList.ProtoReflect.Descriptor instead.
+func (*ShareList) Descriptor() ([]byte, []int) {
+	return file_portide_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *ShareList) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+type ShareFetch struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Paths         []string               `protobuf:"bytes,1,rep,name=paths,proto3" json:"paths,omitempty"` // 要下载的文件或文件夹（相对路径），最多 100 个
+	Token         []byte                 `protobuf:"bytes,2,opt,name=token,proto3" json:"token,omitempty"` // 16 字节随机数，原样放进报价的 fetch_token
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ShareFetch) Reset() {
+	*x = ShareFetch{}
+	mi := &file_portide_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ShareFetch) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ShareFetch) ProtoMessage() {}
+
+func (x *ShareFetch) ProtoReflect() protoreflect.Message {
+	mi := &file_portide_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ShareFetch.ProtoReflect.Descriptor instead.
+func (*ShareFetch) Descriptor() ([]byte, []int) {
+	return file_portide_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *ShareFetch) GetPaths() []string {
+	if x != nil {
+		return x.Paths
+	}
+	return nil
+}
+
+func (x *ShareFetch) GetToken() []byte {
+	if x != nil {
+		return x.Token
+	}
+	return nil
+}
+
+type ShareReply struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Error         string                 `protobuf:"bytes,1,opt,name=error,proto3" json:"error,omitempty"`          // 非空表示失败："off"（没有共享）、"not_found"、"invalid"、"error"
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`            // 共享文件夹的名字
+	Entries       []*ShareEntry          `protobuf:"bytes,3,rep,name=entries,proto3" json:"entries,omitempty"`      // 浏览：这一层的文件和文件夹（不含隐藏文件和符号链接）
+	Total         uint64                 `protobuf:"varint,4,opt,name=total,proto3" json:"total,omitempty"`         // 下载：要发送的总字节数
+	Truncated     bool                   `protobuf:"varint,5,opt,name=truncated,proto3" json:"truncated,omitempty"` // 浏览：条目太多，只列出了一部分
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ShareReply) Reset() {
+	*x = ShareReply{}
+	mi := &file_portide_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ShareReply) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ShareReply) ProtoMessage() {}
+
+func (x *ShareReply) ProtoReflect() protoreflect.Message {
+	mi := &file_portide_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ShareReply.ProtoReflect.Descriptor instead.
+func (*ShareReply) Descriptor() ([]byte, []int) {
+	return file_portide_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *ShareReply) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+func (x *ShareReply) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ShareReply) GetEntries() []*ShareEntry {
+	if x != nil {
+		return x.Entries
+	}
+	return nil
+}
+
+func (x *ShareReply) GetTotal() uint64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+func (x *ShareReply) GetTruncated() bool {
+	if x != nil {
+		return x.Truncated
+	}
+	return false
+}
+
+type ShareEntry struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Dir           bool                   `protobuf:"varint,2,opt,name=dir,proto3" json:"dir,omitempty"`
+	Size          uint64                 `protobuf:"varint,3,opt,name=size,proto3" json:"size,omitempty"`   // 文件的字节数；文件夹为 0
+	Mtime         int64                  `protobuf:"varint,4,opt,name=mtime,proto3" json:"mtime,omitempty"` // 修改时间（Unix 毫秒）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ShareEntry) Reset() {
+	*x = ShareEntry{}
+	mi := &file_portide_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ShareEntry) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ShareEntry) ProtoMessage() {}
+
+func (x *ShareEntry) ProtoReflect() protoreflect.Message {
+	mi := &file_portide_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ShareEntry.ProtoReflect.Descriptor instead.
+func (*ShareEntry) Descriptor() ([]byte, []int) {
+	return file_portide_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *ShareEntry) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ShareEntry) GetDir() bool {
+	if x != nil {
+		return x.Dir
+	}
+	return false
+}
+
+func (x *ShareEntry) GetSize() uint64 {
+	if x != nil {
+		return x.Size
+	}
+	return 0
+}
+
+func (x *ShareEntry) GetMtime() int64 {
+	if x != nil {
+		return x.Mtime
+	}
+	return 0
+}
+
 // LeaveRequest：发送方要离开设备圈（例如改为加入别的设备圈），请求对方把它移出。
 // 只发给在 Hello.features 里声明过 "leave" 的成员；旧版本不认识这种消息，会直接丢弃这条流。
 // 对方用一条普通的 RemoveDevice 记录移除发送方（同时轮换发现密钥，发送方拿不到新密钥），
@@ -713,7 +1051,7 @@ type LeaveRequest struct {
 
 func (x *LeaveRequest) Reset() {
 	*x = LeaveRequest{}
-	mi := &file_portide_proto_msgTypes[7]
+	mi := &file_portide_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -725,7 +1063,7 @@ func (x *LeaveRequest) String() string {
 func (*LeaveRequest) ProtoMessage() {}
 
 func (x *LeaveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_portide_proto_msgTypes[7]
+	mi := &file_portide_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -738,7 +1076,7 @@ func (x *LeaveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LeaveRequest.ProtoReflect.Descriptor instead.
 func (*LeaveRequest) Descriptor() ([]byte, []int) {
-	return file_portide_proto_rawDescGZIP(), []int{7}
+	return file_portide_proto_rawDescGZIP(), []int{12}
 }
 
 type LeaveReply struct {
@@ -750,7 +1088,7 @@ type LeaveReply struct {
 
 func (x *LeaveReply) Reset() {
 	*x = LeaveReply{}
-	mi := &file_portide_proto_msgTypes[8]
+	mi := &file_portide_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -762,7 +1100,7 @@ func (x *LeaveReply) String() string {
 func (*LeaveReply) ProtoMessage() {}
 
 func (x *LeaveReply) ProtoReflect() protoreflect.Message {
-	mi := &file_portide_proto_msgTypes[8]
+	mi := &file_portide_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -775,7 +1113,7 @@ func (x *LeaveReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LeaveReply.ProtoReflect.Descriptor instead.
 func (*LeaveReply) Descriptor() ([]byte, []int) {
-	return file_portide_proto_rawDescGZIP(), []int{8}
+	return file_portide_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *LeaveReply) GetError() string {
@@ -801,7 +1139,7 @@ type CircleMove struct {
 
 func (x *CircleMove) Reset() {
 	*x = CircleMove{}
-	mi := &file_portide_proto_msgTypes[9]
+	mi := &file_portide_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -813,7 +1151,7 @@ func (x *CircleMove) String() string {
 func (*CircleMove) ProtoMessage() {}
 
 func (x *CircleMove) ProtoReflect() protoreflect.Message {
-	mi := &file_portide_proto_msgTypes[9]
+	mi := &file_portide_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -826,7 +1164,7 @@ func (x *CircleMove) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CircleMove.ProtoReflect.Descriptor instead.
 func (*CircleMove) Descriptor() ([]byte, []int) {
-	return file_portide_proto_rawDescGZIP(), []int{9}
+	return file_portide_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *CircleMove) GetChain() [][]byte {
@@ -883,7 +1221,7 @@ type RelaySettings struct {
 
 func (x *RelaySettings) Reset() {
 	*x = RelaySettings{}
-	mi := &file_portide_proto_msgTypes[10]
+	mi := &file_portide_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -895,7 +1233,7 @@ func (x *RelaySettings) String() string {
 func (*RelaySettings) ProtoMessage() {}
 
 func (x *RelaySettings) ProtoReflect() protoreflect.Message {
-	mi := &file_portide_proto_msgTypes[10]
+	mi := &file_portide_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -908,7 +1246,7 @@ func (x *RelaySettings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RelaySettings.ProtoReflect.Descriptor instead.
 func (*RelaySettings) Descriptor() ([]byte, []int) {
-	return file_portide_proto_rawDescGZIP(), []int{10}
+	return file_portide_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *RelaySettings) GetBody() []byte {
@@ -943,7 +1281,7 @@ type RelaySettingsBody struct {
 
 func (x *RelaySettingsBody) Reset() {
 	*x = RelaySettingsBody{}
-	mi := &file_portide_proto_msgTypes[11]
+	mi := &file_portide_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -955,7 +1293,7 @@ func (x *RelaySettingsBody) String() string {
 func (*RelaySettingsBody) ProtoMessage() {}
 
 func (x *RelaySettingsBody) ProtoReflect() protoreflect.Message {
-	mi := &file_portide_proto_msgTypes[11]
+	mi := &file_portide_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -968,7 +1306,7 @@ func (x *RelaySettingsBody) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RelaySettingsBody.ProtoReflect.Descriptor instead.
 func (*RelaySettingsBody) Descriptor() ([]byte, []int) {
-	return file_portide_proto_rawDescGZIP(), []int{11}
+	return file_portide_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *RelaySettingsBody) GetVersion() uint64 {
@@ -1001,7 +1339,7 @@ type CircleMoveAck struct {
 
 func (x *CircleMoveAck) Reset() {
 	*x = CircleMoveAck{}
-	mi := &file_portide_proto_msgTypes[12]
+	mi := &file_portide_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1013,7 +1351,7 @@ func (x *CircleMoveAck) String() string {
 func (*CircleMoveAck) ProtoMessage() {}
 
 func (x *CircleMoveAck) ProtoReflect() protoreflect.Message {
-	mi := &file_portide_proto_msgTypes[12]
+	mi := &file_portide_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1026,7 +1364,7 @@ func (x *CircleMoveAck) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CircleMoveAck.ProtoReflect.Descriptor instead.
 func (*CircleMoveAck) Descriptor() ([]byte, []int) {
-	return file_portide_proto_rawDescGZIP(), []int{12}
+	return file_portide_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *CircleMoveAck) GetError() string {
@@ -1048,7 +1386,7 @@ type Candidates struct {
 
 func (x *Candidates) Reset() {
 	*x = Candidates{}
-	mi := &file_portide_proto_msgTypes[13]
+	mi := &file_portide_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1060,7 +1398,7 @@ func (x *Candidates) String() string {
 func (*Candidates) ProtoMessage() {}
 
 func (x *Candidates) ProtoReflect() protoreflect.Message {
-	mi := &file_portide_proto_msgTypes[13]
+	mi := &file_portide_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1073,7 +1411,7 @@ func (x *Candidates) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Candidates.ProtoReflect.Descriptor instead.
 func (*Candidates) Descriptor() ([]byte, []int) {
-	return file_portide_proto_rawDescGZIP(), []int{13}
+	return file_portide_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *Candidates) GetAddrs() []string {
@@ -1096,7 +1434,7 @@ type ChainUpdate struct {
 
 func (x *ChainUpdate) Reset() {
 	*x = ChainUpdate{}
-	mi := &file_portide_proto_msgTypes[14]
+	mi := &file_portide_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1108,7 +1446,7 @@ func (x *ChainUpdate) String() string {
 func (*ChainUpdate) ProtoMessage() {}
 
 func (x *ChainUpdate) ProtoReflect() protoreflect.Message {
-	mi := &file_portide_proto_msgTypes[14]
+	mi := &file_portide_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1121,7 +1459,7 @@ func (x *ChainUpdate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChainUpdate.ProtoReflect.Descriptor instead.
 func (*ChainUpdate) Descriptor() ([]byte, []int) {
-	return file_portide_proto_rawDescGZIP(), []int{14}
+	return file_portide_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *ChainUpdate) GetChain() [][]byte {
@@ -1153,7 +1491,7 @@ type Hello struct {
 
 func (x *Hello) Reset() {
 	*x = Hello{}
-	mi := &file_portide_proto_msgTypes[15]
+	mi := &file_portide_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1165,7 +1503,7 @@ func (x *Hello) String() string {
 func (*Hello) ProtoMessage() {}
 
 func (x *Hello) ProtoReflect() protoreflect.Message {
-	mi := &file_portide_proto_msgTypes[15]
+	mi := &file_portide_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1178,7 +1516,7 @@ func (x *Hello) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Hello.ProtoReflect.Descriptor instead.
 func (*Hello) Descriptor() ([]byte, []int) {
-	return file_portide_proto_rawDescGZIP(), []int{15}
+	return file_portide_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *Hello) GetVersion() uint32 {
@@ -1232,7 +1570,7 @@ type MemberGate struct {
 
 func (x *MemberGate) Reset() {
 	*x = MemberGate{}
-	mi := &file_portide_proto_msgTypes[16]
+	mi := &file_portide_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1244,7 +1582,7 @@ func (x *MemberGate) String() string {
 func (*MemberGate) ProtoMessage() {}
 
 func (x *MemberGate) ProtoReflect() protoreflect.Message {
-	mi := &file_portide_proto_msgTypes[16]
+	mi := &file_portide_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1257,7 +1595,7 @@ func (x *MemberGate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MemberGate.ProtoReflect.Descriptor instead.
 func (*MemberGate) Descriptor() ([]byte, []int) {
-	return file_portide_proto_rawDescGZIP(), []int{16}
+	return file_portide_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *MemberGate) GetMac() []byte {
@@ -1275,7 +1613,7 @@ type MemberReady struct {
 
 func (x *MemberReady) Reset() {
 	*x = MemberReady{}
-	mi := &file_portide_proto_msgTypes[17]
+	mi := &file_portide_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1287,7 +1625,7 @@ func (x *MemberReady) String() string {
 func (*MemberReady) ProtoMessage() {}
 
 func (x *MemberReady) ProtoReflect() protoreflect.Message {
-	mi := &file_portide_proto_msgTypes[17]
+	mi := &file_portide_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1300,7 +1638,7 @@ func (x *MemberReady) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MemberReady.ProtoReflect.Descriptor instead.
 func (*MemberReady) Descriptor() ([]byte, []int) {
-	return file_portide_proto_rawDescGZIP(), []int{17}
+	return file_portide_proto_rawDescGZIP(), []int{22}
 }
 
 type PairHello struct {
@@ -1312,7 +1650,7 @@ type PairHello struct {
 
 func (x *PairHello) Reset() {
 	*x = PairHello{}
-	mi := &file_portide_proto_msgTypes[18]
+	mi := &file_portide_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1324,7 +1662,7 @@ func (x *PairHello) String() string {
 func (*PairHello) ProtoMessage() {}
 
 func (x *PairHello) ProtoReflect() protoreflect.Message {
-	mi := &file_portide_proto_msgTypes[18]
+	mi := &file_portide_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1337,7 +1675,7 @@ func (x *PairHello) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PairHello.ProtoReflect.Descriptor instead.
 func (*PairHello) Descriptor() ([]byte, []int) {
-	return file_portide_proto_rawDescGZIP(), []int{18}
+	return file_portide_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *PairHello) GetCpaceMsgA() []byte {
@@ -1358,7 +1696,7 @@ type PairChallenge struct {
 
 func (x *PairChallenge) Reset() {
 	*x = PairChallenge{}
-	mi := &file_portide_proto_msgTypes[19]
+	mi := &file_portide_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1370,7 +1708,7 @@ func (x *PairChallenge) String() string {
 func (*PairChallenge) ProtoMessage() {}
 
 func (x *PairChallenge) ProtoReflect() protoreflect.Message {
-	mi := &file_portide_proto_msgTypes[19]
+	mi := &file_portide_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1383,7 +1721,7 @@ func (x *PairChallenge) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PairChallenge.ProtoReflect.Descriptor instead.
 func (*PairChallenge) Descriptor() ([]byte, []int) {
-	return file_portide_proto_rawDescGZIP(), []int{19}
+	return file_portide_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *PairChallenge) GetCpaceMsgB() []byte {
@@ -1421,7 +1759,7 @@ type PairConfirm struct {
 
 func (x *PairConfirm) Reset() {
 	*x = PairConfirm{}
-	mi := &file_portide_proto_msgTypes[20]
+	mi := &file_portide_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1433,7 +1771,7 @@ func (x *PairConfirm) String() string {
 func (*PairConfirm) ProtoMessage() {}
 
 func (x *PairConfirm) ProtoReflect() protoreflect.Message {
-	mi := &file_portide_proto_msgTypes[20]
+	mi := &file_portide_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1446,7 +1784,7 @@ func (x *PairConfirm) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PairConfirm.ProtoReflect.Descriptor instead.
 func (*PairConfirm) Descriptor() ([]byte, []int) {
-	return file_portide_proto_rawDescGZIP(), []int{20}
+	return file_portide_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *PairConfirm) GetInitiatorTag() []byte {
@@ -1502,7 +1840,7 @@ type CircleState struct {
 
 func (x *CircleState) Reset() {
 	*x = CircleState{}
-	mi := &file_portide_proto_msgTypes[21]
+	mi := &file_portide_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1514,7 +1852,7 @@ func (x *CircleState) String() string {
 func (*CircleState) ProtoMessage() {}
 
 func (x *CircleState) ProtoReflect() protoreflect.Message {
-	mi := &file_portide_proto_msgTypes[21]
+	mi := &file_portide_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1527,7 +1865,7 @@ func (x *CircleState) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CircleState.ProtoReflect.Descriptor instead.
 func (*CircleState) Descriptor() ([]byte, []int) {
-	return file_portide_proto_rawDescGZIP(), []int{21}
+	return file_portide_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *CircleState) GetMembers() uint32 {
@@ -1565,7 +1903,7 @@ type PairDecision struct {
 
 func (x *PairDecision) Reset() {
 	*x = PairDecision{}
-	mi := &file_portide_proto_msgTypes[22]
+	mi := &file_portide_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1577,7 +1915,7 @@ func (x *PairDecision) String() string {
 func (*PairDecision) ProtoMessage() {}
 
 func (x *PairDecision) ProtoReflect() protoreflect.Message {
-	mi := &file_portide_proto_msgTypes[22]
+	mi := &file_portide_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1590,7 +1928,7 @@ func (x *PairDecision) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PairDecision.ProtoReflect.Descriptor instead.
 func (*PairDecision) Descriptor() ([]byte, []int) {
-	return file_portide_proto_rawDescGZIP(), []int{22}
+	return file_portide_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *PairDecision) GetMode() PairDecision_Mode {
@@ -1638,7 +1976,7 @@ type PairAck struct {
 
 func (x *PairAck) Reset() {
 	*x = PairAck{}
-	mi := &file_portide_proto_msgTypes[23]
+	mi := &file_portide_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1650,7 +1988,7 @@ func (x *PairAck) String() string {
 func (*PairAck) ProtoMessage() {}
 
 func (x *PairAck) ProtoReflect() protoreflect.Message {
-	mi := &file_portide_proto_msgTypes[23]
+	mi := &file_portide_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1663,7 +2001,7 @@ func (x *PairAck) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PairAck.ProtoReflect.Descriptor instead.
 func (*PairAck) Descriptor() ([]byte, []int) {
-	return file_portide_proto_rawDescGZIP(), []int{23}
+	return file_portide_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *PairAck) GetError() string {
@@ -1683,7 +2021,7 @@ type PairMerge struct {
 
 func (x *PairMerge) Reset() {
 	*x = PairMerge{}
-	mi := &file_portide_proto_msgTypes[24]
+	mi := &file_portide_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1695,7 +2033,7 @@ func (x *PairMerge) String() string {
 func (*PairMerge) ProtoMessage() {}
 
 func (x *PairMerge) ProtoReflect() protoreflect.Message {
-	mi := &file_portide_proto_msgTypes[24]
+	mi := &file_portide_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1708,7 +2046,7 @@ func (x *PairMerge) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PairMerge.ProtoReflect.Descriptor instead.
 func (*PairMerge) Descriptor() ([]byte, []int) {
-	return file_portide_proto_rawDescGZIP(), []int{24}
+	return file_portide_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *PairMerge) GetChain() [][]byte {
@@ -1735,7 +2073,7 @@ type PairWelcome struct {
 
 func (x *PairWelcome) Reset() {
 	*x = PairWelcome{}
-	mi := &file_portide_proto_msgTypes[25]
+	mi := &file_portide_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1747,7 +2085,7 @@ func (x *PairWelcome) String() string {
 func (*PairWelcome) ProtoMessage() {}
 
 func (x *PairWelcome) ProtoReflect() protoreflect.Message {
-	mi := &file_portide_proto_msgTypes[25]
+	mi := &file_portide_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1760,7 +2098,7 @@ func (x *PairWelcome) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PairWelcome.ProtoReflect.Descriptor instead.
 func (*PairWelcome) Descriptor() ([]byte, []int) {
-	return file_portide_proto_rawDescGZIP(), []int{25}
+	return file_portide_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *PairWelcome) GetError() string {
@@ -1812,6 +2150,114 @@ func (x *PairWelcome) GetRelaySettings() []byte {
 	return nil
 }
 
+// ---------- 发给朋友（一次性，不加入设备圈） ----------
+// 接收方用配对码连上发送方（ALPN portide-drop/1），在第一条流上：PairHello → PairChallenge → DropConfirm → DropReady，
+// CPace 绑定 TLS 导出值（标签 "portide-drop-v1"），上下文与配对不同，配对码不能混用。
+// 之后发送方在同一条连接上按普通传输发出报价和文件，发完关闭连接。
+type DropConfirm struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	InitiatorTag  []byte                 `protobuf:"bytes,1,opt,name=initiator_tag,json=initiatorTag,proto3" json:"initiator_tag,omitempty"`
+	DeviceName    string                 `protobuf:"bytes,2,opt,name=device_name,json=deviceName,proto3" json:"device_name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DropConfirm) Reset() {
+	*x = DropConfirm{}
+	mi := &file_portide_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DropConfirm) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DropConfirm) ProtoMessage() {}
+
+func (x *DropConfirm) ProtoReflect() protoreflect.Message {
+	mi := &file_portide_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DropConfirm.ProtoReflect.Descriptor instead.
+func (*DropConfirm) Descriptor() ([]byte, []int) {
+	return file_portide_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *DropConfirm) GetInitiatorTag() []byte {
+	if x != nil {
+		return x.InitiatorTag
+	}
+	return nil
+}
+
+func (x *DropConfirm) GetDeviceName() string {
+	if x != nil {
+		return x.DeviceName
+	}
+	return ""
+}
+
+type DropReady struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Error         string                 `protobuf:"bytes,1,opt,name=error,proto3" json:"error,omitempty"` // 非空表示失败："wrong code"、"busy"
+	DeviceName    string                 `protobuf:"bytes,2,opt,name=device_name,json=deviceName,proto3" json:"device_name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DropReady) Reset() {
+	*x = DropReady{}
+	mi := &file_portide_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DropReady) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DropReady) ProtoMessage() {}
+
+func (x *DropReady) ProtoReflect() protoreflect.Message {
+	mi := &file_portide_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DropReady.ProtoReflect.Descriptor instead.
+func (*DropReady) Descriptor() ([]byte, []int) {
+	return file_portide_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *DropReady) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+func (x *DropReady) GetDeviceName() string {
+	if x != nil {
+		return x.DeviceName
+	}
+	return ""
+}
+
 // Item 是报价中的一个条目，在 Offer.items 中的下标就是它的编号。
 type Item struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -1827,7 +2273,7 @@ type Item struct {
 
 func (x *Item) Reset() {
 	*x = Item{}
-	mi := &file_portide_proto_msgTypes[26]
+	mi := &file_portide_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1839,7 +2285,7 @@ func (x *Item) String() string {
 func (*Item) ProtoMessage() {}
 
 func (x *Item) ProtoReflect() protoreflect.Message {
-	mi := &file_portide_proto_msgTypes[26]
+	mi := &file_portide_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1852,7 +2298,7 @@ func (x *Item) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Item.ProtoReflect.Descriptor instead.
 func (*Item) Descriptor() ([]byte, []int) {
-	return file_portide_proto_rawDescGZIP(), []int{26}
+	return file_portide_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *Item) GetKind() ItemKind {
@@ -1901,13 +2347,14 @@ type Offer struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	TransferId    []byte                 `protobuf:"bytes,1,opt,name=transfer_id,json=transferId,proto3" json:"transfer_id,omitempty"` // 16 字节 UUID v7；续传时沿用同一个
 	Items         []*Item                `protobuf:"bytes,2,rep,name=items,proto3" json:"items,omitempty"`
+	FetchToken    []byte                 `protobuf:"bytes,3,opt,name=fetch_token,json=fetchToken,proto3" json:"fetch_token,omitempty"` // 这次发送是对方从共享文件夹里要的（ShareFetch.token）；平时为空
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Offer) Reset() {
 	*x = Offer{}
-	mi := &file_portide_proto_msgTypes[27]
+	mi := &file_portide_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1919,7 +2366,7 @@ func (x *Offer) String() string {
 func (*Offer) ProtoMessage() {}
 
 func (x *Offer) ProtoReflect() protoreflect.Message {
-	mi := &file_portide_proto_msgTypes[27]
+	mi := &file_portide_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1932,7 +2379,7 @@ func (x *Offer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Offer.ProtoReflect.Descriptor instead.
 func (*Offer) Descriptor() ([]byte, []int) {
-	return file_portide_proto_rawDescGZIP(), []int{27}
+	return file_portide_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *Offer) GetTransferId() []byte {
@@ -1949,6 +2396,13 @@ func (x *Offer) GetItems() []*Item {
 	return nil
 }
 
+func (x *Offer) GetFetchToken() []byte {
+	if x != nil {
+		return x.FetchToken
+	}
+	return nil
+}
+
 type OfferReply struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Accepted      bool                   `protobuf:"varint,1,opt,name=accepted,proto3" json:"accepted,omitempty"`
@@ -1960,7 +2414,7 @@ type OfferReply struct {
 
 func (x *OfferReply) Reset() {
 	*x = OfferReply{}
-	mi := &file_portide_proto_msgTypes[28]
+	mi := &file_portide_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1972,7 +2426,7 @@ func (x *OfferReply) String() string {
 func (*OfferReply) ProtoMessage() {}
 
 func (x *OfferReply) ProtoReflect() protoreflect.Message {
-	mi := &file_portide_proto_msgTypes[28]
+	mi := &file_portide_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1985,7 +2439,7 @@ func (x *OfferReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OfferReply.ProtoReflect.Descriptor instead.
 func (*OfferReply) Descriptor() ([]byte, []int) {
-	return file_portide_proto_rawDescGZIP(), []int{28}
+	return file_portide_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *OfferReply) GetAccepted() bool {
@@ -2020,7 +2474,7 @@ type FileData struct {
 
 func (x *FileData) Reset() {
 	*x = FileData{}
-	mi := &file_portide_proto_msgTypes[29]
+	mi := &file_portide_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2032,7 +2486,7 @@ func (x *FileData) String() string {
 func (*FileData) ProtoMessage() {}
 
 func (x *FileData) ProtoReflect() protoreflect.Message {
-	mi := &file_portide_proto_msgTypes[29]
+	mi := &file_portide_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2045,7 +2499,7 @@ func (x *FileData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileData.ProtoReflect.Descriptor instead.
 func (*FileData) Descriptor() ([]byte, []int) {
-	return file_portide_proto_rawDescGZIP(), []int{29}
+	return file_portide_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *FileData) GetTransferId() []byte {
@@ -2078,7 +2532,7 @@ type FileEnd struct {
 
 func (x *FileEnd) Reset() {
 	*x = FileEnd{}
-	mi := &file_portide_proto_msgTypes[30]
+	mi := &file_portide_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2090,7 +2544,7 @@ func (x *FileEnd) String() string {
 func (*FileEnd) ProtoMessage() {}
 
 func (x *FileEnd) ProtoReflect() protoreflect.Message {
-	mi := &file_portide_proto_msgTypes[30]
+	mi := &file_portide_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2103,7 +2557,7 @@ func (x *FileEnd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileEnd.ProtoReflect.Descriptor instead.
 func (*FileEnd) Descriptor() ([]byte, []int) {
-	return file_portide_proto_rawDescGZIP(), []int{30}
+	return file_portide_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *FileEnd) GetBlake3() []byte {
@@ -2124,7 +2578,7 @@ type FileAck struct {
 
 func (x *FileAck) Reset() {
 	*x = FileAck{}
-	mi := &file_portide_proto_msgTypes[31]
+	mi := &file_portide_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2136,7 +2590,7 @@ func (x *FileAck) String() string {
 func (*FileAck) ProtoMessage() {}
 
 func (x *FileAck) ProtoReflect() protoreflect.Message {
-	mi := &file_portide_proto_msgTypes[31]
+	mi := &file_portide_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2149,7 +2603,7 @@ func (x *FileAck) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileAck.ProtoReflect.Descriptor instead.
 func (*FileAck) Descriptor() ([]byte, []int) {
-	return file_portide_proto_rawDescGZIP(), []int{31}
+	return file_portide_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *FileAck) GetOk() bool {
@@ -2182,7 +2636,7 @@ type TransferEnd struct {
 
 func (x *TransferEnd) Reset() {
 	*x = TransferEnd{}
-	mi := &file_portide_proto_msgTypes[32]
+	mi := &file_portide_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2194,7 +2648,7 @@ func (x *TransferEnd) String() string {
 func (*TransferEnd) ProtoMessage() {}
 
 func (x *TransferEnd) ProtoReflect() protoreflect.Message {
-	mi := &file_portide_proto_msgTypes[32]
+	mi := &file_portide_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2207,7 +2661,7 @@ func (x *TransferEnd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TransferEnd.ProtoReflect.Descriptor instead.
 func (*TransferEnd) Descriptor() ([]byte, []int) {
-	return file_portide_proto_rawDescGZIP(), []int{32}
+	return file_portide_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *TransferEnd) GetCancelled() bool {
@@ -2228,7 +2682,7 @@ type RelayHello struct {
 
 func (x *RelayHello) Reset() {
 	*x = RelayHello{}
-	mi := &file_portide_proto_msgTypes[33]
+	mi := &file_portide_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2240,7 +2694,7 @@ func (x *RelayHello) String() string {
 func (*RelayHello) ProtoMessage() {}
 
 func (x *RelayHello) ProtoReflect() protoreflect.Message {
-	mi := &file_portide_proto_msgTypes[33]
+	mi := &file_portide_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2253,7 +2707,7 @@ func (x *RelayHello) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RelayHello.ProtoReflect.Descriptor instead.
 func (*RelayHello) Descriptor() ([]byte, []int) {
-	return file_portide_proto_rawDescGZIP(), []int{33}
+	return file_portide_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *RelayHello) GetToken() []byte {
@@ -2287,7 +2741,7 @@ type RelayWelcome struct {
 
 func (x *RelayWelcome) Reset() {
 	*x = RelayWelcome{}
-	mi := &file_portide_proto_msgTypes[34]
+	mi := &file_portide_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2299,7 +2753,7 @@ func (x *RelayWelcome) String() string {
 func (*RelayWelcome) ProtoMessage() {}
 
 func (x *RelayWelcome) ProtoReflect() protoreflect.Message {
-	mi := &file_portide_proto_msgTypes[34]
+	mi := &file_portide_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2312,7 +2766,7 @@ func (x *RelayWelcome) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RelayWelcome.ProtoReflect.Descriptor instead.
 func (*RelayWelcome) Descriptor() ([]byte, []int) {
-	return file_portide_proto_rawDescGZIP(), []int{34}
+	return file_portide_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *RelayWelcome) GetError() string {
@@ -2338,7 +2792,7 @@ type RelaySubscribe struct {
 
 func (x *RelaySubscribe) Reset() {
 	*x = RelaySubscribe{}
-	mi := &file_portide_proto_msgTypes[35]
+	mi := &file_portide_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2350,7 +2804,7 @@ func (x *RelaySubscribe) String() string {
 func (*RelaySubscribe) ProtoMessage() {}
 
 func (x *RelaySubscribe) ProtoReflect() protoreflect.Message {
-	mi := &file_portide_proto_msgTypes[35]
+	mi := &file_portide_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2363,7 +2817,7 @@ func (x *RelaySubscribe) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RelaySubscribe.ProtoReflect.Descriptor instead.
 func (*RelaySubscribe) Descriptor() ([]byte, []int) {
-	return file_portide_proto_rawDescGZIP(), []int{35}
+	return file_portide_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *RelaySubscribe) GetRoutes() [][]byte {
@@ -2383,7 +2837,7 @@ type RelayEvent struct {
 
 func (x *RelayEvent) Reset() {
 	*x = RelayEvent{}
-	mi := &file_portide_proto_msgTypes[36]
+	mi := &file_portide_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2395,7 +2849,7 @@ func (x *RelayEvent) String() string {
 func (*RelayEvent) ProtoMessage() {}
 
 func (x *RelayEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_portide_proto_msgTypes[36]
+	mi := &file_portide_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2408,7 +2862,7 @@ func (x *RelayEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RelayEvent.ProtoReflect.Descriptor instead.
 func (*RelayEvent) Descriptor() ([]byte, []int) {
-	return file_portide_proto_rawDescGZIP(), []int{36}
+	return file_portide_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *RelayEvent) GetRoute() []byte {
@@ -2434,7 +2888,7 @@ type RelayOpen struct {
 
 func (x *RelayOpen) Reset() {
 	*x = RelayOpen{}
-	mi := &file_portide_proto_msgTypes[37]
+	mi := &file_portide_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2446,7 +2900,7 @@ func (x *RelayOpen) String() string {
 func (*RelayOpen) ProtoMessage() {}
 
 func (x *RelayOpen) ProtoReflect() protoreflect.Message {
-	mi := &file_portide_proto_msgTypes[37]
+	mi := &file_portide_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2459,7 +2913,7 @@ func (x *RelayOpen) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RelayOpen.ProtoReflect.Descriptor instead.
 func (*RelayOpen) Descriptor() ([]byte, []int) {
-	return file_portide_proto_rawDescGZIP(), []int{37}
+	return file_portide_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *RelayOpen) GetRoute() []byte {
@@ -2478,7 +2932,7 @@ type RelayOpenReply struct {
 
 func (x *RelayOpenReply) Reset() {
 	*x = RelayOpenReply{}
-	mi := &file_portide_proto_msgTypes[38]
+	mi := &file_portide_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2490,7 +2944,7 @@ func (x *RelayOpenReply) String() string {
 func (*RelayOpenReply) ProtoMessage() {}
 
 func (x *RelayOpenReply) ProtoReflect() protoreflect.Message {
-	mi := &file_portide_proto_msgTypes[38]
+	mi := &file_portide_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2503,7 +2957,7 @@ func (x *RelayOpenReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RelayOpenReply.ProtoReflect.Descriptor instead.
 func (*RelayOpenReply) Descriptor() ([]byte, []int) {
-	return file_portide_proto_rawDescGZIP(), []int{38}
+	return file_portide_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *RelayOpenReply) GetError() string {
@@ -2521,7 +2975,7 @@ type RelayIncoming struct {
 
 func (x *RelayIncoming) Reset() {
 	*x = RelayIncoming{}
-	mi := &file_portide_proto_msgTypes[39]
+	mi := &file_portide_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2533,7 +2987,7 @@ func (x *RelayIncoming) String() string {
 func (*RelayIncoming) ProtoMessage() {}
 
 func (x *RelayIncoming) ProtoReflect() protoreflect.Message {
-	mi := &file_portide_proto_msgTypes[39]
+	mi := &file_portide_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2546,7 +3000,7 @@ func (x *RelayIncoming) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RelayIncoming.ProtoReflect.Descriptor instead.
 func (*RelayIncoming) Descriptor() ([]byte, []int) {
-	return file_portide_proto_rawDescGZIP(), []int{39}
+	return file_portide_proto_rawDescGZIP(), []int{46}
 }
 
 var File_portide_proto protoreflect.FileDescriptor
@@ -2589,7 +3043,7 @@ const file_portide_proto_rawDesc = "" +
 	"\fRemoveDevice\x12\x1d\n" +
 	"\n" +
 	"device_key\x18\x01 \x01(\fR\tdeviceKey\x12.\n" +
-	"\x13discovery_key_check\x18\x02 \x01(\fR\x11discoveryKeyCheck\"\xa9\x03\n" +
+	"\x13discovery_key_check\x18\x02 \x01(\fR\x11discoveryKeyCheck\"\xea\x03\n" +
 	"\bEnvelope\x12<\n" +
 	"\fchain_update\x18\x01 \x01(\v2\x17.portide.v1.ChainUpdateH\x00R\vchainUpdate\x12)\n" +
 	"\x05offer\x18\x02 \x01(\v2\x11.portide.v1.OfferH\x00R\x05offer\x123\n" +
@@ -2600,8 +3054,32 @@ const file_portide_proto_rawDesc = "" +
 	"\rleave_request\x18\x05 \x01(\v2\x18.portide.v1.LeaveRequestH\x00R\fleaveRequest\x129\n" +
 	"\vcircle_move\x18\x06 \x01(\v2\x16.portide.v1.CircleMoveH\x00R\n" +
 	"circleMove\x12B\n" +
-	"\x0erelay_settings\x18\a \x01(\v2\x19.portide.v1.RelaySettingsH\x00R\rrelaySettingsB\x05\n" +
-	"\x03msg\"\x0e\n" +
+	"\x0erelay_settings\x18\a \x01(\v2\x19.portide.v1.RelaySettingsH\x00R\rrelaySettings\x12?\n" +
+	"\rshare_request\x18\b \x01(\v2\x18.portide.v1.ShareRequestH\x00R\fshareRequestB\x05\n" +
+	"\x03msg\"q\n" +
+	"\fShareRequest\x12+\n" +
+	"\x04list\x18\x01 \x01(\v2\x15.portide.v1.ShareListH\x00R\x04list\x12.\n" +
+	"\x05fetch\x18\x02 \x01(\v2\x16.portide.v1.ShareFetchH\x00R\x05fetchB\x04\n" +
+	"\x02op\"\x1f\n" +
+	"\tShareList\x12\x12\n" +
+	"\x04path\x18\x01 \x01(\tR\x04path\"8\n" +
+	"\n" +
+	"ShareFetch\x12\x14\n" +
+	"\x05paths\x18\x01 \x03(\tR\x05paths\x12\x14\n" +
+	"\x05token\x18\x02 \x01(\fR\x05token\"\x9c\x01\n" +
+	"\n" +
+	"ShareReply\x12\x14\n" +
+	"\x05error\x18\x01 \x01(\tR\x05error\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x120\n" +
+	"\aentries\x18\x03 \x03(\v2\x16.portide.v1.ShareEntryR\aentries\x12\x14\n" +
+	"\x05total\x18\x04 \x01(\x04R\x05total\x12\x1c\n" +
+	"\ttruncated\x18\x05 \x01(\bR\ttruncated\"\\\n" +
+	"\n" +
+	"ShareEntry\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x10\n" +
+	"\x03dir\x18\x02 \x01(\bR\x03dir\x12\x12\n" +
+	"\x04size\x18\x03 \x01(\x04R\x04size\x12\x14\n" +
+	"\x05mtime\x18\x04 \x01(\x03R\x05mtime\"\x0e\n" +
 	"\fLeaveRequest\"\"\n" +
 	"\n" +
 	"LeaveReply\x12\x14\n" +
@@ -2686,18 +3164,28 @@ const file_portide_proto_rawDesc = "" +
 	"inviterKey\x12\x1c\n" +
 	"\tsignature\x18\x05 \x01(\fR\tsignature\x12!\n" +
 	"\frelay_config\x18\x06 \x01(\tR\vrelayConfig\x12%\n" +
-	"\x0erelay_settings\x18\a \x01(\fR\rrelaySettings\"\x9b\x01\n" +
+	"\x0erelay_settings\x18\a \x01(\fR\rrelaySettings\"S\n" +
+	"\vDropConfirm\x12#\n" +
+	"\rinitiator_tag\x18\x01 \x01(\fR\finitiatorTag\x12\x1f\n" +
+	"\vdevice_name\x18\x02 \x01(\tR\n" +
+	"deviceName\"B\n" +
+	"\tDropReady\x12\x14\n" +
+	"\x05error\x18\x01 \x01(\tR\x05error\x12\x1f\n" +
+	"\vdevice_name\x18\x02 \x01(\tR\n" +
+	"deviceName\"\x9b\x01\n" +
 	"\x04Item\x12(\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x14.portide.v1.ItemKindR\x04kind\x12\x12\n" +
 	"\x04path\x18\x02 \x01(\tR\x04path\x12\x12\n" +
 	"\x04size\x18\x03 \x01(\x04R\x04size\x12\x19\n" +
 	"\bmtime_ns\x18\x04 \x01(\x03R\amtimeNs\x12\x12\n" +
 	"\x04mime\x18\x05 \x01(\tR\x04mime\x12\x12\n" +
-	"\x04text\x18\x06 \x01(\tR\x04text\"P\n" +
+	"\x04text\x18\x06 \x01(\tR\x04text\"q\n" +
 	"\x05Offer\x12\x1f\n" +
 	"\vtransfer_id\x18\x01 \x01(\fR\n" +
 	"transferId\x12&\n" +
-	"\x05items\x18\x02 \x03(\v2\x10.portide.v1.ItemR\x05items\"Z\n" +
+	"\x05items\x18\x02 \x03(\v2\x10.portide.v1.ItemR\x05items\x12\x1f\n" +
+	"\vfetch_token\x18\x03 \x01(\fR\n" +
+	"fetchToken\"Z\n" +
 	"\n" +
 	"OfferReply\x12\x1a\n" +
 	"\baccepted\x18\x01 \x01(\bR\baccepted\x12\x16\n" +
@@ -2755,7 +3243,7 @@ func file_portide_proto_rawDescGZIP() []byte {
 }
 
 var file_portide_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_portide_proto_msgTypes = make([]protoimpl.MessageInfo, 40)
+var file_portide_proto_msgTypes = make([]protoimpl.MessageInfo, 47)
 var file_portide_proto_goTypes = []any{
 	(ItemKind)(0),             // 0: portide.v1.ItemKind
 	(PairDecision_Mode)(0),    // 1: portide.v1.PairDecision.Mode
@@ -2766,61 +3254,72 @@ var file_portide_proto_goTypes = []any{
 	(*RenameDevice)(nil),      // 6: portide.v1.RenameDevice
 	(*RemoveDevice)(nil),      // 7: portide.v1.RemoveDevice
 	(*Envelope)(nil),          // 8: portide.v1.Envelope
-	(*LeaveRequest)(nil),      // 9: portide.v1.LeaveRequest
-	(*LeaveReply)(nil),        // 10: portide.v1.LeaveReply
-	(*CircleMove)(nil),        // 11: portide.v1.CircleMove
-	(*RelaySettings)(nil),     // 12: portide.v1.RelaySettings
-	(*RelaySettingsBody)(nil), // 13: portide.v1.RelaySettingsBody
-	(*CircleMoveAck)(nil),     // 14: portide.v1.CircleMoveAck
-	(*Candidates)(nil),        // 15: portide.v1.Candidates
-	(*ChainUpdate)(nil),       // 16: portide.v1.ChainUpdate
-	(*Hello)(nil),             // 17: portide.v1.Hello
-	(*MemberGate)(nil),        // 18: portide.v1.MemberGate
-	(*MemberReady)(nil),       // 19: portide.v1.MemberReady
-	(*PairHello)(nil),         // 20: portide.v1.PairHello
-	(*PairChallenge)(nil),     // 21: portide.v1.PairChallenge
-	(*PairConfirm)(nil),       // 22: portide.v1.PairConfirm
-	(*CircleState)(nil),       // 23: portide.v1.CircleState
-	(*PairDecision)(nil),      // 24: portide.v1.PairDecision
-	(*PairAck)(nil),           // 25: portide.v1.PairAck
-	(*PairMerge)(nil),         // 26: portide.v1.PairMerge
-	(*PairWelcome)(nil),       // 27: portide.v1.PairWelcome
-	(*Item)(nil),              // 28: portide.v1.Item
-	(*Offer)(nil),             // 29: portide.v1.Offer
-	(*OfferReply)(nil),        // 30: portide.v1.OfferReply
-	(*FileData)(nil),          // 31: portide.v1.FileData
-	(*FileEnd)(nil),           // 32: portide.v1.FileEnd
-	(*FileAck)(nil),           // 33: portide.v1.FileAck
-	(*TransferEnd)(nil),       // 34: portide.v1.TransferEnd
-	(*RelayHello)(nil),        // 35: portide.v1.RelayHello
-	(*RelayWelcome)(nil),      // 36: portide.v1.RelayWelcome
-	(*RelaySubscribe)(nil),    // 37: portide.v1.RelaySubscribe
-	(*RelayEvent)(nil),        // 38: portide.v1.RelayEvent
-	(*RelayOpen)(nil),         // 39: portide.v1.RelayOpen
-	(*RelayOpenReply)(nil),    // 40: portide.v1.RelayOpenReply
-	(*RelayIncoming)(nil),     // 41: portide.v1.RelayIncoming
+	(*ShareRequest)(nil),      // 9: portide.v1.ShareRequest
+	(*ShareList)(nil),         // 10: portide.v1.ShareList
+	(*ShareFetch)(nil),        // 11: portide.v1.ShareFetch
+	(*ShareReply)(nil),        // 12: portide.v1.ShareReply
+	(*ShareEntry)(nil),        // 13: portide.v1.ShareEntry
+	(*LeaveRequest)(nil),      // 14: portide.v1.LeaveRequest
+	(*LeaveReply)(nil),        // 15: portide.v1.LeaveReply
+	(*CircleMove)(nil),        // 16: portide.v1.CircleMove
+	(*RelaySettings)(nil),     // 17: portide.v1.RelaySettings
+	(*RelaySettingsBody)(nil), // 18: portide.v1.RelaySettingsBody
+	(*CircleMoveAck)(nil),     // 19: portide.v1.CircleMoveAck
+	(*Candidates)(nil),        // 20: portide.v1.Candidates
+	(*ChainUpdate)(nil),       // 21: portide.v1.ChainUpdate
+	(*Hello)(nil),             // 22: portide.v1.Hello
+	(*MemberGate)(nil),        // 23: portide.v1.MemberGate
+	(*MemberReady)(nil),       // 24: portide.v1.MemberReady
+	(*PairHello)(nil),         // 25: portide.v1.PairHello
+	(*PairChallenge)(nil),     // 26: portide.v1.PairChallenge
+	(*PairConfirm)(nil),       // 27: portide.v1.PairConfirm
+	(*CircleState)(nil),       // 28: portide.v1.CircleState
+	(*PairDecision)(nil),      // 29: portide.v1.PairDecision
+	(*PairAck)(nil),           // 30: portide.v1.PairAck
+	(*PairMerge)(nil),         // 31: portide.v1.PairMerge
+	(*PairWelcome)(nil),       // 32: portide.v1.PairWelcome
+	(*DropConfirm)(nil),       // 33: portide.v1.DropConfirm
+	(*DropReady)(nil),         // 34: portide.v1.DropReady
+	(*Item)(nil),              // 35: portide.v1.Item
+	(*Offer)(nil),             // 36: portide.v1.Offer
+	(*OfferReply)(nil),        // 37: portide.v1.OfferReply
+	(*FileData)(nil),          // 38: portide.v1.FileData
+	(*FileEnd)(nil),           // 39: portide.v1.FileEnd
+	(*FileAck)(nil),           // 40: portide.v1.FileAck
+	(*TransferEnd)(nil),       // 41: portide.v1.TransferEnd
+	(*RelayHello)(nil),        // 42: portide.v1.RelayHello
+	(*RelayWelcome)(nil),      // 43: portide.v1.RelayWelcome
+	(*RelaySubscribe)(nil),    // 44: portide.v1.RelaySubscribe
+	(*RelayEvent)(nil),        // 45: portide.v1.RelayEvent
+	(*RelayOpen)(nil),         // 46: portide.v1.RelayOpen
+	(*RelayOpenReply)(nil),    // 47: portide.v1.RelayOpenReply
+	(*RelayIncoming)(nil),     // 48: portide.v1.RelayIncoming
 }
 var file_portide_proto_depIdxs = []int32{
 	4,  // 0: portide.v1.RecordBody.create:type_name -> portide.v1.CreateCircle
 	5,  // 1: portide.v1.RecordBody.add_device:type_name -> portide.v1.AddDevice
 	7,  // 2: portide.v1.RecordBody.remove_device:type_name -> portide.v1.RemoveDevice
 	6,  // 3: portide.v1.RecordBody.rename_device:type_name -> portide.v1.RenameDevice
-	16, // 4: portide.v1.Envelope.chain_update:type_name -> portide.v1.ChainUpdate
-	29, // 5: portide.v1.Envelope.offer:type_name -> portide.v1.Offer
-	31, // 6: portide.v1.Envelope.file_data:type_name -> portide.v1.FileData
-	15, // 7: portide.v1.Envelope.candidates:type_name -> portide.v1.Candidates
-	9,  // 8: portide.v1.Envelope.leave_request:type_name -> portide.v1.LeaveRequest
-	11, // 9: portide.v1.Envelope.circle_move:type_name -> portide.v1.CircleMove
-	12, // 10: portide.v1.Envelope.relay_settings:type_name -> portide.v1.RelaySettings
-	23, // 11: portide.v1.PairConfirm.circle:type_name -> portide.v1.CircleState
-	1,  // 12: portide.v1.PairDecision.mode:type_name -> portide.v1.PairDecision.Mode
-	0,  // 13: portide.v1.Item.kind:type_name -> portide.v1.ItemKind
-	28, // 14: portide.v1.Offer.items:type_name -> portide.v1.Item
-	15, // [15:15] is the sub-list for method output_type
-	15, // [15:15] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	21, // 4: portide.v1.Envelope.chain_update:type_name -> portide.v1.ChainUpdate
+	36, // 5: portide.v1.Envelope.offer:type_name -> portide.v1.Offer
+	38, // 6: portide.v1.Envelope.file_data:type_name -> portide.v1.FileData
+	20, // 7: portide.v1.Envelope.candidates:type_name -> portide.v1.Candidates
+	14, // 8: portide.v1.Envelope.leave_request:type_name -> portide.v1.LeaveRequest
+	16, // 9: portide.v1.Envelope.circle_move:type_name -> portide.v1.CircleMove
+	17, // 10: portide.v1.Envelope.relay_settings:type_name -> portide.v1.RelaySettings
+	9,  // 11: portide.v1.Envelope.share_request:type_name -> portide.v1.ShareRequest
+	10, // 12: portide.v1.ShareRequest.list:type_name -> portide.v1.ShareList
+	11, // 13: portide.v1.ShareRequest.fetch:type_name -> portide.v1.ShareFetch
+	13, // 14: portide.v1.ShareReply.entries:type_name -> portide.v1.ShareEntry
+	28, // 15: portide.v1.PairConfirm.circle:type_name -> portide.v1.CircleState
+	1,  // 16: portide.v1.PairDecision.mode:type_name -> portide.v1.PairDecision.Mode
+	0,  // 17: portide.v1.Item.kind:type_name -> portide.v1.ItemKind
+	35, // 18: portide.v1.Offer.items:type_name -> portide.v1.Item
+	19, // [19:19] is the sub-list for method output_type
+	19, // [19:19] is the sub-list for method input_type
+	19, // [19:19] is the sub-list for extension type_name
+	19, // [19:19] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_portide_proto_init() }
@@ -2842,6 +3341,11 @@ func file_portide_proto_init() {
 		(*Envelope_LeaveRequest)(nil),
 		(*Envelope_CircleMove)(nil),
 		(*Envelope_RelaySettings)(nil),
+		(*Envelope_ShareRequest)(nil),
+	}
+	file_portide_proto_msgTypes[7].OneofWrappers = []any{
+		(*ShareRequest_List)(nil),
+		(*ShareRequest_Fetch)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -2849,7 +3353,7 @@ func file_portide_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_portide_proto_rawDesc), len(file_portide_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   40,
+			NumMessages:   47,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

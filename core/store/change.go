@@ -11,6 +11,7 @@ const (
 	ChangeHistory   = "history"   // 历史记录
 	ChangeInbox     = "inbox"     // 等待确认的接收
 	ChangePairing   = "pairing"   // 配对会话
+	ChangeDrop      = "drop"      // 发给朋友的状态与进度
 	ChangeRelay     = "relay"     // 中继配置与连接状态
 	ChangeSettings  = "settings"  // 保存位置、接收策略、保留天数
 )

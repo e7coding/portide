@@ -2,7 +2,7 @@
 import type { Conversation, Device, TimelineItem, TransferItem } from '../api/portide';
 
 export const device = (over: Partial<Device> = {}): Device => ({
-  keyId: 'DESK', name: '台式机', icon: 'monitor', self: false, online: true, path: 'lan', addr: '192.168.1.5:7443', lastSeen: 1, joinedAt: 1, move: '', moveUntil: 0, ...over,
+  keyId: 'DESK', name: '台式机', icon: 'monitor', self: false, online: true, path: 'lan', addr: '192.168.1.5:7443', lastSeen: 1, joinedAt: 1, move: '', moveUntil: 0, canBrowse: false, ...over,
 });
 
 export const self = device({ keyId: 'SELF', name: '笔记本', icon: 'laptop', self: true, online: false, path: '', addr: '', lastSeen: 0 });

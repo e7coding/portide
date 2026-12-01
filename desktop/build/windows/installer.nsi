@@ -129,6 +129,9 @@ Section "Uninstall"
   Delete "$DESKTOP\Portide.lnk"
   ; 设置里打开过"开机时启动"的话，去掉登记（值名见 desktop/platform.go 的 autostartID）。
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "portide-desktop"
+  ; 设置里打开过的右键菜单"用 Portide 发送"（desktop/sendmenu_windows.go）
+  DeleteRegKey HKCU "Software\Classes\*\shell\PortideSend"
+  DeleteRegKey HKCU "Software\Classes\Directory\shell\PortideSend"
   DeleteRegKey HKLM "${UNINST_KEY}"
   DeleteRegKey HKLM "Software\Portide"
 SectionEnd

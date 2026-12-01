@@ -37,6 +37,15 @@ export function CheckUpdate(force: boolean): $CancellablePromise<update$0.Info> 
 }
 
 /**
+ * ClipboardFiles 返回系统剪贴板里复制的文件和文件夹的路径；剪贴板里不是文件（文字、截图）时返回空列表。
+ */
+export function ClipboardFiles(): $CancellablePromise<string[]> {
+    return $Call.ByID(3341315852).then(($result: any) => {
+        return $$createType1($result);
+    });
+}
+
+/**
  * OpenURL 用系统浏览器打开消息里的链接（M3c 设计 5.4）：只允许 http 和 https，别的协议（file:、javascript: 等）一律拒绝。
  */
 export function OpenURL(link: string): $CancellablePromise<void> {
@@ -97,6 +106,29 @@ export function SetLanguage(lang: string): $CancellablePromise<$models.DesktopPr
     return $Call.ByID(1235920405, lang).then(($result: any) => {
         return $$createType2($result);
     });
+}
+
+/**
+ * SetContextMenu 安装或移除右键菜单"用 Portide 发送"（装没装记在偏好的 contextMenu 里）。
+ */
+export function SetContextMenu(on: boolean): $CancellablePromise<void> {
+    return $Call.ByID(1794077549, on);
+}
+
+/**
+ * TakeLaunchFiles 返回从右键菜单启动 Portide 时带来的文件（界面加载后调用一次）。
+ */
+export function TakeLaunchFiles(): $CancellablePromise<string[]> {
+    return $Call.ByID(2922180444).then(($result: any) => {
+        return $$createType1($result);
+    });
+}
+
+/**
+ * SetOpenLinks 打开或关闭"收到的网页链接自动在浏览器打开"。
+ */
+export function SetOpenLinks(on: boolean): $CancellablePromise<void> {
+    return $Call.ByID(3219739440, on);
 }
 
 /**

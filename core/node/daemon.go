@@ -52,6 +52,7 @@ var errAlreadyRunning = errors.New("node: daemon is already running")
 type daemon struct {
 	t     *transport.Transport // 监听失败时为 nil
 	recv  *transfer.Receiver   // 接收端：把传输流交给对应的接收
+	ctx   context.Context      // Run 的上下文（加锁读写）；Run 之前为 nil
 	ready chan struct{}
 	wg    sync.WaitGroup // Run 期间启动的所有后台任务；退出前全部等待结束
 
@@ -167,6 +168,9 @@ func (n *Node) Run(ctx context.Context) error {
 
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
+	d.mu.Lock()
+	d.ctx = ctx
+	d.mu.Unlock()
 	d.spawn(func() { n.acceptLoop(ctx) })
 	n.restartDiscovery(ctx)
 	n.syncRelay(ctx)
@@ -216,7 +220,9 @@ func (n *Node) heartbeat() {
 func (n *Node) shutdown(cancel context.CancelFunc) {
 	d := n.daemon
 	cancel()
+	n.CancelDrop() // 守护进程退出：正在等或在发的"发给朋友"结束（连接也要断了，不能续传）
 	d.mu.Lock()
+	d.ctx = nil
 	for _, mc := range d.conns {
 		_ = mc.conn.CloseWithError(codeShutdown, "shutdown")
 	}
@@ -262,6 +268,8 @@ func (n *Node) acceptLoop(ctx context.Context) {
 			d.spawn(func() { n.serveMember(ctx, conn, false, false) })
 		case transport.ALPNPair:
 			d.spawn(func() { n.servePair(ctx, conn) })
+		case transport.ALPNDrop:
+			d.spawn(func() { n.serveDrop(ctx, conn) })
 		default:
 			_ = conn.CloseWithError(0, "unknown protocol")
 		}

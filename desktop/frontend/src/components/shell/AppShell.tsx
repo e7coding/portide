@@ -1,9 +1,9 @@
 // 主界面（M3c 设计 2）：图标栏 + 列表栏 + 内容区。这里还处理全局快捷键（Ctrl+1–4 切换页面、Ctrl+K 搜索）、
-// 点了系统通知后切到时间线，以及拖放发送（整个窗口都是拖放目标，落点决定发给谁，见 store/drop.ts）。
+// 点了系统通知后切到时间线，以及拖放发送（和右键菜单"用 Portide 发送"）（整个窗口都是拖放目标，落点决定发给谁，见 store/drop.ts）。
 import { useEffect, useRef } from 'react';
 import { Box } from '@mui/material';
 import { Events } from '@wailsio/runtime';
-import { Service, type Device, type State } from '../../api/portide';
+import { Platform, Service, type Device, type State } from '../../api/portide';
 import { errorText } from '../../api/errors';
 import { useDevices, useTransfers, useUpdate } from '../../api/queries';
 import { dropTargets, parseDrop } from '../../store/drop';
@@ -21,7 +21,7 @@ export function AppShell({ state }: { state: State }) {
   const nav = useNav();
   const toast = useToast();
   const { data: transfers } = useTransfers();
-  const { data: devices = [] } = useDevices();
+  const { data: devices = [], isSuccess: devicesLoaded } = useDevices();
   const { data: update } = useUpdate();
 
   // 事件只订阅一次：回调里通过 ref 读最新的设备列表、当前会话和提示函数。
@@ -33,11 +33,25 @@ export function AppShell({ state }: { state: State }) {
       void sendDropped(parseDrop(ev.data), conversation, devs, t);
     });
     const offShow = Events.On(SHOW_TIMELINE_EVENT, () => latest.current.go('timeline'));
+
     return () => {
       offDrop();
       offShow();
     };
   }, []);
+
+  // 从右键菜单"用 Portide 发送"启动时带来的文件：设备列表读到以后取一次（之后再用右键菜单走上面的事件）。
+  const tookLaunch = useRef(false);
+  useEffect(() => {
+    if (!devicesLoaded || tookLaunch.current) return;
+    tookLaunch.current = true;
+    void Platform.TakeLaunchFiles()
+      .then((paths) => {
+        const { devices: devs, conversation, toast: tt } = latest.current;
+        if (paths.length > 0) void sendDropped({ paths, peer: '' }, conversation, devs, tt);
+      })
+      .catch(() => {});
+  }, [devicesLoaded]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

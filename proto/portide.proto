@@ -65,7 +65,45 @@ message Envelope {
     LeaveRequest leave_request = 5; // 请求对方把发送方移出设备圈（主动退出）
     CircleMove circle_move = 6;     // 已迁移到新圈的设备让来源圈里的设备跟过来（合并设备圈设计 8.1）
     RelaySettings relay_settings = 7; // 设备圈的中继列表（M6a）；只发给声明了 "relays" 的设备
+    ShareRequest share_request = 8;   // 浏览、下载对方的共享文件夹；只发给声明了 "share" 的设备
   }
+}
+
+// ---------- 共享文件夹 ----------
+// 电脑可以把一个文件夹设为共享（只读，默认不共享）；设备圈里的其他设备浏览它、挑文件下载。
+// 浏览在同一条流上回复 ShareReply。下载不另开通道：共享的一方把挑中的文件当作一次普通发送排进
+// 自己的发送队列（续传、历史和传输页都照旧），报价里带上请求方给的 fetch_token，请求方认出是
+// 自己要的，就不再按接收方式询问。
+
+message ShareRequest {
+  oneof op {
+    ShareList list = 1;
+    ShareFetch fetch = 2;
+  }
+}
+
+message ShareList {
+  string path = 1;   // 共享文件夹下的相对路径（"/" 分隔）；空串是共享文件夹本身
+}
+
+message ShareFetch {
+  repeated string paths = 1;  // 要下载的文件或文件夹（相对路径），最多 100 个
+  bytes token = 2;            // 16 字节随机数，原样放进报价的 fetch_token
+}
+
+message ShareReply {
+  string error = 1;                 // 非空表示失败："off"（没有共享）、"not_found"、"invalid"、"error"
+  string name = 2;                  // 共享文件夹的名字
+  repeated ShareEntry entries = 3;  // 浏览：这一层的文件和文件夹（不含隐藏文件和符号链接）
+  uint64 total = 4;                 // 下载：要发送的总字节数
+  bool truncated = 5;               // 浏览：条目太多，只列出了一部分
+}
+
+message ShareEntry {
+  string name = 1;
+  bool dir = 2;
+  uint64 size = 3;    // 文件的字节数；文件夹为 0
+  int64 mtime = 4;    // 修改时间（Unix 毫秒）
 }
 
 // LeaveRequest：发送方要离开设备圈（例如改为加入别的设备圈），请求对方把它移出。
@@ -199,6 +237,20 @@ message PairWelcome {        // 邀请方 → 加入方，配对的最终结果
   bytes relay_settings = 7;  // RelaySettings 序列化字节（M6a）；两个方向都用，relay_config 填列表里的第一个
 }
 
+// ---------- 发给朋友（一次性，不加入设备圈） ----------
+// 接收方用配对码连上发送方（ALPN portide-drop/1），在第一条流上：PairHello → PairChallenge → DropConfirm → DropReady，
+// CPace 绑定 TLS 导出值（标签 "portide-drop-v1"），上下文与配对不同，配对码不能混用。
+// 之后发送方在同一条连接上按普通传输发出报价和文件，发完关闭连接。
+message DropConfirm {        // 接收方 → 发送方（接收方已验证发送方的确认标签）
+  bytes initiator_tag = 1;
+  string device_name = 2;
+}
+
+message DropReady {          // 发送方 → 接收方
+  string error = 1;          // 非空表示失败："wrong code"、"busy"
+  string device_name = 2;
+}
+
 // ---------- 传输（设计方案 5.1、5.2） ----------
 // 控制流：发送方 Envelope{Offer} → 接收方 OfferReply → 各文件的数据流全部确认后，发送方 TransferEnd。
 // 数据流（每个文件一条）：发送方 Envelope{FileData}，随后是从 offset 到文件末尾的原始字节，再一条 FileEnd；
@@ -224,6 +276,7 @@ message Item {
 message Offer {
   bytes transfer_id = 1;   // 16 字节 UUID v7；续传时沿用同一个
   repeated Item items = 2;
+  bytes fetch_token = 3;   // 这次发送是对方从共享文件夹里要的（ShareFetch.token）；平时为空
 }
 
 message OfferReply {

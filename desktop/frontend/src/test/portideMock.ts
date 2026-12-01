@@ -8,19 +8,20 @@ const methods = [
   'OpenFile', 'RevealFile', 'HistoryFiles', 'Inbox', 'DecideInbox',
   'Transfers', 'PauseSend', 'ResumeSend', 'RetrySend', 'PauseAll', 'ResumeAll', 'StopReceive',
   'NearbyInviters', 'Devices', 'StartPairing', 'PairingStatus', 'CancelPairing', 'RemoveDevice', 'RenameDevice', 'CanRename', 'SetDeviceIcon',
-  'Settings', 'SetSaveDir', 'OpenSaveDir', 'SetReceivePolicy', 'SetHistoryDays', 'SetQueueDays', 'SetNotify', 'ClearHistory',
+  'Settings', 'SetSaveDir', 'OpenSaveDir', 'SetReceivePolicy', 'SetHistoryDays', 'SetQueueDays', 'SetNotify', 'SetSortByType', 'SetShareDir', 'BrowseShare', 'FetchShare', 'StartDrop', 'DropStatus', 'CancelDrop', 'ReceiveDrop', 'ClearHistory',
   'SetListenPort', 'LocalAddresses', 'Relay', 'AddRelay', 'RemoveRelay',
 ] as const;
 
 type Mocked = Record<(typeof methods)[number], ReturnType<typeof vi.fn>>;
 
 export const Service = Object.fromEntries(methods.map((m) => [m, vi.fn().mockResolvedValue(undefined)])) as Mocked;
-const platformMethods = ['PickFiles', 'PickFolder', 'Autostart', 'SetAutostart', 'OpenURL', 'Prefs', 'SetCloseToTray', 'SetHideHint', 'SetLanguage', 'SetUpdateCheck', 'CheckUpdate'] as const;
+const platformMethods = ['PickFiles', 'ClipboardFiles', 'PickFolder', 'Autostart', 'SetAutostart', 'OpenURL', 'Prefs', 'SetCloseToTray', 'SetHideHint', 'SetLanguage', 'SetOpenLinks', 'SetContextMenu', 'TakeLaunchFiles', 'SetUpdateCheck', 'CheckUpdate'] as const;
 
 /** 平台方法的默认返回值（"用户取消了对话框"、"没有开机启动"、默认偏好）。 */
 const platformDefaults: Record<(typeof platformMethods)[number], unknown> = {
-  PickFiles: [], PickFolder: '', Autostart: false, SetAutostart: undefined, OpenURL: undefined,
-  Prefs: { closeToTray: true, hideHint: false, hasTray: true, language: '', uiLanguage: 'zh' }, SetCloseToTray: undefined, SetHideHint: undefined,
+  PickFiles: [], ClipboardFiles: [], PickFolder: '', Autostart: false, SetAutostart: undefined, OpenURL: undefined,
+  Prefs: { closeToTray: true, hideHint: false, hasTray: true, language: '', uiLanguage: 'zh' }, SetCloseToTray: undefined, SetHideHint: undefined, SetOpenLinks: undefined,
+  SetContextMenu: undefined, TakeLaunchFiles: [],
   SetLanguage: { closeToTray: true, hideHint: false, hasTray: true, language: 'en', uiLanguage: 'en' },
   SetUpdateCheck: undefined,
   CheckUpdate: { current: '0.5.0', latest: '', url: '', newer: false, checkedAt: '0001-01-01T00:00:00Z' },

@@ -129,6 +129,11 @@ export class Device {
      */
     "moveUntil": number;
 
+    /**
+     * CanBrowse 表示能浏览这台设备的共享文件夹：它在线、能共享（电脑，版本够新）。它有没有真的共享，浏览时才知道。
+     */
+    "canBrowse": boolean;
+
     /** Creates a new Device instance. */
     constructor($$source: Partial<Device> = {}) {
         if (!("keyId" in $$source)) {
@@ -163,6 +168,9 @@ export class Device {
         }
         if (!("moveUntil" in $$source)) {
             this["moveUntil"] = 0;
+        }
+        if (!("canBrowse" in $$source)) {
+            this["canBrowse"] = false;
         }
 
         Object.assign(this, $$source);
@@ -691,6 +699,21 @@ export class Settings {
     "notify": boolean;
 
     /**
+     * 收到的文件按类型放进子文件夹（图片、视频、文档……）
+     */
+    "sortByType": boolean;
+
+    /**
+     * 共享给设备圈的文件夹（只读）；为空表示不共享
+     */
+    "shareDir": string;
+
+    /**
+     * 本机能共享文件夹（桌面端）
+     */
+    "canShare": boolean;
+
+    /**
      * 监听端口；0 表示自动选择（M3c）
      */
     "listenPort": number;
@@ -719,6 +742,15 @@ export class Settings {
         }
         if (!("notify" in $$source)) {
             this["notify"] = false;
+        }
+        if (!("sortByType" in $$source)) {
+            this["sortByType"] = false;
+        }
+        if (!("shareDir" in $$source)) {
+            this["shareDir"] = "";
+        }
+        if (!("canShare" in $$source)) {
+            this["canShare"] = false;
         }
         if (!("listenPort" in $$source)) {
             this["listenPort"] = 0;
@@ -1165,6 +1197,237 @@ export class TransferList {
     }
 }
 
+/**
+ * DropInfo 是"发给朋友"的状态：配对码、二维码里的链接和进度。
+ */
+export class DropInfo {
+    "id": number;
+
+    /**
+     * "1234-5678"
+     */
+    "code": string;
+
+    /**
+     * 二维码内容：portide://drop?code=…&addr=…
+     */
+    "link": string;
+
+    /**
+     * 二维码图片（data:image/png;base64,…），只在等对方时有
+     */
+    "qr": string;
+
+    "expiresAt": number;
+
+    /**
+     * waiting | sending | done | failed | expired | cancelled
+     */
+    "status": string;
+
+    /**
+     * 对方的设备名（开始发送以后才有）
+     */
+    "peer": string;
+
+    "summary": string;
+
+    "bytesDone": number;
+
+    "bytesTotal": number;
+
+    "error": string;
+
+    /** Creates a new DropInfo instance. */
+    constructor($$source: Partial<DropInfo> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = 0;
+        }
+        if (!("code" in $$source)) {
+            this["code"] = "";
+        }
+        if (!("link" in $$source)) {
+            this["link"] = "";
+        }
+        if (!("qr" in $$source)) {
+            this["qr"] = "";
+        }
+        if (!("expiresAt" in $$source)) {
+            this["expiresAt"] = 0;
+        }
+        if (!("status" in $$source)) {
+            this["status"] = "";
+        }
+        if (!("peer" in $$source)) {
+            this["peer"] = "";
+        }
+        if (!("summary" in $$source)) {
+            this["summary"] = "";
+        }
+        if (!("bytesDone" in $$source)) {
+            this["bytesDone"] = 0;
+        }
+        if (!("bytesTotal" in $$source)) {
+            this["bytesTotal"] = 0;
+        }
+        if (!("error" in $$source)) {
+            this["error"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new DropInfo instance from a string or object.
+     */
+    static createFrom($$source: any = {}): DropInfo {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new DropInfo($$parsedSource as Partial<DropInfo>);
+    }
+}
+
+/**
+ * DropReceived 是 ReceiveDrop 的结果：对方开始发来了，进度在"传输"里，收完出现在"全部设备"的时间线里。
+ */
+export class DropReceived {
+    "peer": string;
+
+    /** Creates a new DropReceived instance. */
+    constructor($$source: Partial<DropReceived> = {}) {
+        if (!("peer" in $$source)) {
+            this["peer"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new DropReceived instance from a string or object.
+     */
+    static createFrom($$source: any = {}): DropReceived {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new DropReceived($$parsedSource as Partial<DropReceived>);
+    }
+}
+
+/**
+ * FetchResult 是"下载"的结果：对方把它们排进了发送队列，送达后出现在时间线里。
+ */
+export class FetchResult {
+    /**
+     * 要发送的总字节数
+     */
+    "total": number;
+
+    /** Creates a new FetchResult instance. */
+    constructor($$source: Partial<FetchResult> = {}) {
+        if (!("total" in $$source)) {
+            this["total"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new FetchResult instance from a string or object.
+     */
+    static createFrom($$source: any = {}): FetchResult {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new FetchResult($$parsedSource as Partial<FetchResult>);
+    }
+}
+
+/**
+ * ShareEntry 是共享文件夹里的一项。
+ */
+export class ShareEntry {
+    "name": string;
+    "dir": boolean;
+    "size": number;
+
+    /**
+     * Unix 毫秒
+     */
+    "mtime": number;
+
+    /** Creates a new ShareEntry instance. */
+    constructor($$source: Partial<ShareEntry> = {}) {
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("dir" in $$source)) {
+            this["dir"] = false;
+        }
+        if (!("size" in $$source)) {
+            this["size"] = 0;
+        }
+        if (!("mtime" in $$source)) {
+            this["mtime"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ShareEntry instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ShareEntry {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new ShareEntry($$parsedSource as Partial<ShareEntry>);
+    }
+}
+
+/**
+ * ShareListing 是共享文件夹里一层的内容。
+ */
+export class ShareListing {
+    /**
+     * 共享文件夹的名字
+     */
+    "name": string;
+
+    /**
+     * 这一层的相对路径（"/" 分隔）；空串是共享文件夹本身
+     */
+    "path": string;
+    "entries": ShareEntry[];
+
+    /**
+     * 条目太多，只列出了一部分
+     */
+    "truncated": boolean;
+
+    /** Creates a new ShareListing instance. */
+    constructor($$source: Partial<ShareListing> = {}) {
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("path" in $$source)) {
+            this["path"] = "";
+        }
+        if (!("entries" in $$source)) {
+            this["entries"] = [];
+        }
+        if (!("truncated" in $$source)) {
+            this["truncated"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ShareListing instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ShareListing {
+        const $$createField2_0 = $$createType8;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("entries" in $$parsedSource) {
+            $$parsedSource["entries"] = $$createField2_0($$parsedSource["entries"]);
+        }
+        return new ShareListing($$parsedSource as Partial<ShareListing>);
+    }
+}
+
 // Private type creation functions
 const $$createType0 = $Create.Array($Create.Any);
 const $$createType1 = RelayEntry.createFrom;
@@ -1173,3 +1436,5 @@ const $$createType3 = TimelineFile.createFrom;
 const $$createType4 = $Create.Array($$createType3);
 const $$createType5 = TransferItem.createFrom;
 const $$createType6 = $Create.Array($$createType5);
+const $$createType7 = ShareEntry.createFrom;
+const $$createType8 = $Create.Array($$createType7);

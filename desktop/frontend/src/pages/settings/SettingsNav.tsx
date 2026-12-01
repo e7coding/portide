@@ -1,6 +1,6 @@
-// 设置的分类列表（M3c 设计 4.4）：通用、接收、通知与启动、网络与中继、存储与历史、外观、关于。
+// 设置的分类列表（M3c 设计 4.4）：通用、接收、共享、通知与启动、网络与中继、存储与历史、外观、关于。
 import { Box, Typography } from '@mui/material';
-import { Bell, Download, HardDrive, Info, Network, Palette, SlidersHorizontal, type LucideIcon } from 'lucide-react';
+import { Bell, Download, FolderOpen, HardDrive, Info, Network, Palette, SlidersHorizontal, type LucideIcon } from 'lucide-react';
 import { ListPane, ListRow } from '../../components/shell/ListPane';
 import { useNav, type SettingsSection } from '../../store/nav';
 import { t } from '../../i18n';
@@ -8,6 +8,7 @@ import { t } from '../../i18n';
 export const SECTIONS: { key: SettingsSection; label: string; icon: LucideIcon }[] = [
   { key: 'general', get label() { return t('通用'); }, icon: SlidersHorizontal },
   { key: 'receive', get label() { return t('接收'); }, icon: Download },
+  { key: 'share', get label() { return t('共享'); }, icon: FolderOpen },
   { key: 'notify', get label() { return t('通知与启动'); }, icon: Bell },
   { key: 'network', get label() { return t('网络与中继'); }, icon: Network },
   { key: 'storage', get label() { return t('存储与历史'); }, icon: HardDrive },

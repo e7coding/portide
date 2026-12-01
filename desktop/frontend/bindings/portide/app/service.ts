@@ -31,6 +31,22 @@ export function CanRename(): $CancellablePromise<$models.RenameCheck> {
 }
 
 /**
+ * BrowseShare 列出设备 keyID 共享文件夹里 path 这一层（path 为空是共享文件夹本身）。
+ */
+export function BrowseShare(keyID: string, path: string): $CancellablePromise<$models.ShareListing> {
+    return $Call.ByID(1739994900, keyID, path).then(($result: any) => {
+        return $$createType21($result);
+    });
+}
+
+/**
+ * CancelDrop 取消正在等或正在发的"发给朋友"。
+ */
+export function CancelDrop(): $CancellablePromise<void> {
+    return $Call.ByID(3922592412);
+}
+
+/**
  * CancelPairing 结束一次还在等待的配对（关闭"添加设备"对话框时调用）。
  */
 export function CancelPairing(id: number): $CancellablePromise<void> {
@@ -80,6 +96,24 @@ export function DeleteHistory(id: number): $CancellablePromise<void> {
 export function Devices(): $CancellablePromise<$models.Device[]> {
     return $Call.ByID(240116766).then(($result: any) => {
         return $$createType4($result);
+    });
+}
+
+/**
+ * DropStatus 返回当前（或最近一次）"发给朋友"的状态；没有时返回 nil。
+ */
+export function DropStatus(): $CancellablePromise<$models.DropInfo | null> {
+    return $Call.ByID(1123194324).then(($result: any) => {
+        return $$createType24($result);
+    });
+}
+
+/**
+ * FetchShare 请设备 keyID 把共享文件夹里的 paths（相对路径，可以是文件夹）发过来。
+ */
+export function FetchShare(keyID: string, paths: string[]): $CancellablePromise<$models.FetchResult> {
+    return $Call.ByID(288582416, keyID, paths).then(($result: any) => {
+        return $$createType22($result);
     });
 }
 
@@ -187,6 +221,15 @@ export function PauseAll(): $CancellablePromise<number> {
  */
 export function PauseSend(id: number): $CancellablePromise<void> {
     return $Call.ByID(1286237853, id);
+}
+
+/**
+ * ReceiveDrop 收朋友发来的东西：input 是对方显示的配对码，或者扫码得到的链接。
+ */
+export function ReceiveDrop(input: string): $CancellablePromise<$models.DropReceived> {
+    return $Call.ByID(2799587021, input).then(($result: any) => {
+        return $$createType25($result);
+    });
 }
 
 /**
@@ -327,6 +370,20 @@ export function SetNotify(on: boolean): $CancellablePromise<void> {
 }
 
 /**
+ * SetShareDir 共享一个文件夹给设备圈里的其他设备（只读）；dir 为空表示停止共享。只有桌面端能共享。
+ */
+export function SetShareDir(dir: string): $CancellablePromise<void> {
+    return $Call.ByID(964357323, dir);
+}
+
+/**
+ * SetSortByType 打开或关闭按类型整理收到的文件（只影响之后收到的）。
+ */
+export function SetSortByType(on: boolean): $CancellablePromise<void> {
+    return $Call.ByID(2232159860, on);
+}
+
+/**
  * SetQueueDays 修改离线队列的保留天数。
  */
 export function SetQueueDays(days: number): $CancellablePromise<void> {
@@ -353,6 +410,16 @@ export function SetSaveDir(dir: string): $CancellablePromise<void> {
 export function Settings(): $CancellablePromise<$models.Settings> {
     return $Call.ByID(3597629502).then(($result: any) => {
         return $$createType17($result);
+    });
+}
+
+/**
+ * StartDrop 准备把 paths（文件或文件夹）和 texts 发给不在设备圈里的朋友，返回配对码和二维码链接。
+ * 朋友在自己的 Portide 里输入配对码（或扫码），就会收到；10 分钟内有效，只能收一次。
+ */
+export function StartDrop(paths: string[], texts: string[]): $CancellablePromise<$models.DropInfo | null> {
+    return $Call.ByID(1981211400, paths, texts).then(($result: any) => {
+        return $$createType24($result);
     });
 }
 
@@ -445,3 +512,8 @@ const $$createType17 = $models.Settings.createFrom;
 const $$createType18 = $models.TimelineItem.createFrom;
 const $$createType19 = $Create.Array($$createType18);
 const $$createType20 = $models.TransferList.createFrom;
+const $$createType21 = $models.ShareListing.createFrom;
+const $$createType22 = $models.FetchResult.createFrom;
+const $$createType23 = $models.DropInfo.createFrom;
+const $$createType24 = $Create.Nullable($$createType23);
+const $$createType25 = $models.DropReceived.createFrom;

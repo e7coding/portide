@@ -50,6 +50,18 @@ func uiError(err error) error {
 		return i18n.New("请先给这台设备起个名字")
 	case errors.Is(err, chain.ErrTooManyRenames):
 		return i18n.New("改名次数已达上限（一个设备圈最多改名 %d 次）", chain.MaxRenames)
+	case errors.Is(err, node.ErrShareOff):
+		return i18n.New("对方没有共享文件夹（在那台电脑的设置 › 共享里打开）")
+	case errors.Is(err, node.ErrShareNotFound):
+		return i18n.New("共享文件夹里已经没有这个文件或文件夹了")
+	case errors.Is(err, node.ErrShareInvalid):
+		return i18n.New("对方拒绝了这个请求")
+	case errors.Is(err, node.ErrShareFailed):
+		return i18n.New("对方读取共享文件夹失败")
+	case errors.Is(err, node.ErrShareUnsupported):
+		return i18n.New("这台设备不能共享文件夹（只有电脑能共享，旧版本需要先升级）")
+	case errors.Is(err, node.ErrPeerOffline):
+		return i18n.New("对方不在线")
 	case errors.Is(err, context.DeadlineExceeded):
 		return i18n.New("操作超时，请重试")
 	}

@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"os"
 	"path"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -45,6 +46,9 @@ type AcceptOptions struct {
 	Peer    string       // 发送方 KeyID
 	OnText  func(text string)
 	OnFile  func(path string) // 文件收齐并改名后调用，参数是保存目录下的相对路径
+	// Subdir 不为空时，新接收的条目放进保存目录下的这个子文件夹（按类型整理，见 Receiver.Subdir）；
+	// 只有一层、已清理的名字。续传沿用续传记录里的路径，不看它。
+	Subdir string
 }
 
 // Incoming 是一次已接受的接收。并发安全：每个文件的数据流可以同时调用 ReceiveFile。
@@ -200,28 +204,60 @@ func (in *Incoming) resolve() error {
 		isDir = append(isDir, it.Kind == pb.ItemKind_ITEM_KIND_DIR)
 		idx = append(idx, i)
 	}
-	// 其他尚未结束的接收（进行中或中断等续传）已经占用的顶层名字也算重名：它们的文件还没落盘，
-	// 但续传完成后会用到这些名字。
-	tops, err := in.opts.Store.IncomingTops()
+	// 其他尚未结束的接收（进行中或中断等续传）已经占用的名字也算重名：它们的文件还没落盘，
+	// 但续传完成后会用到这些名字。放进子文件夹时，看的是子文件夹下的第一层名字。
+	sub := in.opts.Subdir
+	full := func(p string) string {
+		if sub == "" {
+			return p
+		}
+		return sub + "/" + p
+	}
+	taken, err := in.opts.Store.IncomingPaths()
 	if err != nil {
 		return err
 	}
 	busy := map[string]bool{}
-	for _, t := range tops {
-		busy[foldKey(t)] = true
+	for _, t := range taken {
+		busy[foldKey(slot(t, sub))] = true
 	}
 	exists := func(name string) bool {
-		_, err := in.root.Lstat(name)
+		_, err := in.root.Lstat(full(name))
 		return err == nil || !errors.Is(err, fs.ErrNotExist)
 	}
-	resolved, err := resolvePaths(paths, isDir, func(p string) bool { return p == partDir || busy[foldKey(p)] || exists(p) })
+	resolved, err := resolvePaths(paths, isDir, func(p string) bool { return p == partDir || busy[foldKey(full(p))] || exists(p) })
 	if err != nil {
 		return err
+	}
+	for j := range resolved {
+		resolved[j] = full(resolved[j])
 	}
 	for j, i := range idx {
 		in.paths[i] = resolved[j]
 	}
 	return nil
+}
+
+// slot 是保存目录下的路径 p 占用的名字：顶层名字；p 在子文件夹 sub 里时是"sub/子文件夹下的第一层名字"。
+func slot(p, sub string) string {
+	first, rest, _ := strings.Cut(p, "/")
+	if sub != "" && rest != "" && foldKey(first) == foldKey(sub) {
+		second, _, _ := strings.Cut(rest, "/")
+		return first + "/" + second
+	}
+	return first
+}
+
+// trimSubdir 把保存目录下的相对路径换成子文件夹 sub 下的相对路径（不在 sub 里时原样返回、ok 为 false）。
+func trimSubdir(p, sub string) (string, bool) {
+	if sub == "" {
+		return p, true
+	}
+	first, rest, _ := strings.Cut(p, "/")
+	if rest == "" || foldKey(first) != foldKey(sub) {
+		return p, false
+	}
+	return rest, true
 }
 
 func (in *Incoming) markDone(i int) {

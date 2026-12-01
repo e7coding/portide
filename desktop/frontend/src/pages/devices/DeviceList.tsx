@@ -1,11 +1,12 @@
 // 设备列表（M3c 设计 4.3）：本机一组、设备圈一组；每台显示头像（类型图标 + 在线点）、名字、状态
 // （在线 · 局域网 / 离线 · 2 小时前）；底部"添加设备"。
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Box, Button, Typography } from '@mui/material';
-import { Plus } from 'lucide-react';
+import { Download, Plus, Send } from 'lucide-react';
 import type { Device } from '../../api/portide';
 import { useDevices } from '../../api/queries';
 import { DeviceAvatar } from '../../components/DeviceAvatar';
+import { FriendDialog, type FriendMode } from '../../components/FriendDialog';
 import { ListPane, ListRow } from '../../components/shell/ListPane';
 import { formatAgo } from '../../format';
 import { PATH_ICONS } from '../../icons';
@@ -41,6 +42,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 
 export function DeviceList() {
   const nav = useNav();
+  const [friend, setFriend] = useState<FriendMode | null>(null);
   const { data: devices = [] } = useDevices();
   const me = devices.find((d) => d.self);
   const others = devices.filter((d) => !d.self);
@@ -77,7 +79,16 @@ export function DeviceList() {
           <Button fullWidth variant="tonal" startIcon={<Plus size={16} />} onClick={() => nav.setPairingOpen(true)}>
             {t('添加设备')}
           </Button>
+          <Box sx={{ display: 'flex', gap: 1, mt: 1 }}>
+            <Button fullWidth size="small" startIcon={<Send size={14} />} onClick={() => setFriend('send')}>
+              {t('发给朋友')}
+            </Button>
+            <Button fullWidth size="small" startIcon={<Download size={14} />} onClick={() => setFriend('receive')}>
+              {t('收朋友的')}
+            </Button>
+          </Box>
         </Box>
+        <FriendDialog open={friend !== null} mode={friend ?? 'send'} onMode={setFriend} onClose={() => setFriend(null)} />
       </Box>
     </ListPane>
   );

@@ -232,6 +232,8 @@ func (n *Node) routeStream(ctx context.Context, peer streamPeer, str *quic.Strea
 		n.handleLeaveRequest(ctx, peer, str)
 	case *pb.Envelope_CircleMove:
 		n.handleCircleMove(ctx, peer, str, msg.CircleMove)
+	case *pb.Envelope_ShareRequest:
+		n.handleShareRequest(peer, str, msg.ShareRequest)
 	default:
 		// 不认识的消息类型：直接丢弃这条流
 		str.CancelRead(0)

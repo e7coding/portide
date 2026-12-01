@@ -15,6 +15,7 @@ export const TOPIC_QUERIES: Record<string, string[]> = {
   history: ['conversations', 'timeline', 'search'],
   inbox: ['inbox'],
   pairing: ['pairing', 'devices'],
+  drop: ['drop'],
   relay: ['relay'],
   settings: ['settings'],
 };

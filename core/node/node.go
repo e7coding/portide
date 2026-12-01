@@ -14,6 +14,7 @@ import (
 	"sort"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"portide/core/chain"
@@ -69,6 +70,9 @@ type Options struct {
 	// OnEvent 在值得通知用户的事发生后调用（收到、发送失败、等待确认，见 Event），通知设置关闭时不调用（M3b）。
 	// 约束同 OnChange。为 nil 时不调用。
 	OnEvent func(Event)
+	// Share 为 true 时本机能共享文件夹（桌面端）：握手里声明 "share"，别的设备才会显示"浏览共享文件夹"。
+	// 手机不共享（iOS 不能在后台提供文件），但照样可以浏览别人的共享。
+	Share bool
 }
 
 // Node 是一台设备。
@@ -107,6 +111,17 @@ type Node struct {
 	move moveState
 	// moveMu 让收到的迁移消息一条一条处理（先到先得）。在 n.mu 之前拿；持有时不拿 daemon.mu。
 	moveMu sync.Mutex
+
+	// holdAbove 大于 0 时，总大小超过它的发送任务先不发（iOS 在蜂窝网络下"大文件等 Wi-Fi"，见 SetHoldAbove）。
+	holdAbove atomic.Int64
+	// fetches 是本机向共享文件夹要的下载（ShareFetch.token → 对方和期限）：对方发来带这个令牌的报价时直接接收。
+	fetchMu sync.Mutex
+	fetches map[string]fetchWant
+
+	// "发给朋友"（drop.go）：本机当前或最近一次发送的会话，以及历史里朋友 key → 名字。
+	dropMu  sync.Mutex
+	drop    *dropSession
+	friends map[string]string
 
 	// 以下字段只在守护进程（Run）中使用。
 	daemon *daemon
@@ -222,6 +237,9 @@ func Open(opts Options) (*Node, error) {
 		return nil, err
 	}
 	n := &Node{opts: opts, store: st, id: id, name: name, features: features}
+	if opts.Share {
+		n.features = append(slices.Clone(features), FeatureShare)
+	}
 	if _, err := n.reloadCircle(); err != nil {
 		st.Close()
 		return nil, err

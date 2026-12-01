@@ -52,6 +52,18 @@ export function General({ state }: { state: State }) {
           />
         }
       />
+      <SettingRow
+        title={t('右键菜单"用 Portide 发送"')}
+        hint={fileManagerHint()}
+        control={
+          <Switch
+            checked={prefs?.contextMenu ?? false}
+            disabled={!prefs}
+            onChange={(e) => void save(() => Platform.SetContextMenu(e.target.checked), ['prefs'])}
+            slotProps={{ input: { 'aria-label': t('右键菜单"用 Portide 发送"') } }}
+          />
+        }
+      />
     </SettingsCard>
   );
 }
@@ -102,4 +114,12 @@ export function NotifyStartup() {
       />
     </SettingsCard>
   );
+}
+
+/** 右键菜单出现在哪里（按系统说明）。 */
+function fileManagerHint() {
+  const ua = navigator.userAgent;
+  if (/Mac/i.test(ua)) return t('在访达里右键文件，"快速操作"里会有这一项；选中的文件按发送区选中的设备发送');
+  if (/Windows/i.test(ua)) return t('在资源管理器里右键文件（Windows 11 在"显示更多选项"里）；选中的文件按发送区选中的设备发送');
+  return t('GNOME 文件的"脚本"菜单和 KDE Dolphin 的右键菜单；选中的文件按发送区选中的设备发送');
 }

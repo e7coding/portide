@@ -1,6 +1,8 @@
 // 发送区（M3c 设计 4.1）：附件按钮（文件、文件夹）、输入框、发送按钮。在某台设备的会话里目标固定是它；
-// 在"全部设备"里先选设备（可多选，记住上次的选择）。Enter 发送、Shift+Enter 换行；Ctrl+V 可以粘贴图片或文件。
-import { useState, type ClipboardEvent, type KeyboardEvent } from 'react';
+// 在"全部设备"里先选设备（可多选，记住上次的选择）。Enter 发送、Shift+Enter 换行。
+// 粘贴发送：在访达、资源管理器里复制了文件或文件夹，回到窗口任何地方按 Cmd/Ctrl+V 就发给当前目标；
+// 截图之类没有文件路径的图片照旧直接粘贴发送。
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Box, Button, Checkbox, IconButton, InputBase, ListItemText, Menu, MenuItem, Tooltip, Typography } from '@mui/material';
 import { ChevronDown, FolderUp, Paperclip, SendHorizontal } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -25,6 +27,31 @@ export function pastedName(file: File, now = new Date()): string {
   return t('截图 {time}', { time: stamp }) + `.${ext}`;
 }
 
+/** text/uri-list 里 file:// 链接对应的本机路径（Linux 的 WebKitGTK 会把复制的文件给成这种格式）。 */
+export function fileURIs(list: string): string[] {
+  const paths: string[] = [];
+  for (const raw of list.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line.startsWith('file://')) continue;
+    try {
+      const u = new URL(line);
+      if (u.host !== '' && u.host !== 'localhost') continue;
+      const path = decodeURIComponent(u.pathname);
+      if (path) paths.push(path);
+    } catch {
+      // 不是合法的链接：跳过
+    }
+  }
+  return paths;
+}
+
+/** 粘贴落在别的输入框（对话框里、设置页里）时不当成发送。 */
+function pastedElsewhere(target: EventTarget | null, composer: HTMLElement | null): boolean {
+  if (!(target instanceof HTMLElement) || target === composer) return false;
+  if (target.closest('[role="dialog"]')) return true;
+  return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
+}
+
 function readDataURL(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const r = new FileReader();
@@ -42,6 +69,7 @@ export function Composer({ conversation, devices }: { conversation: string; devi
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [picker, setPicker] = useState<HTMLElement | null>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const fixed = conversation !== '';
   const targets = fixed ? (others.some((d) => d.keyId === conversation) ? [conversation] : []) : chooseTargets(devices, stored);
@@ -98,31 +126,56 @@ export function Composer({ conversation, devices }: { conversation: string; devi
       void sendText();
     }
   };
-  const onPaste = (e: ClipboardEvent) => {
-    const files = Array.from(e.clipboardData?.files ?? []);
-    if (files.length === 0) return; // 纯文字：照常粘贴进输入框
-    e.preventDefault();
-    if (targets.length === 0) {
-      toast.warning(t('先选择要发给哪台设备'));
-      return;
-    }
-    void (async () => {
-      for (const f of files) {
-        if (f.size > PASTE_MAX_BYTES) {
-          toast.error(t('「{name}」太大，请先保存成文件再发送', { name: f.name || t('粘贴的内容') }));
-          continue;
-        }
-        let data: string;
-        try {
-          data = await readDataURL(f);
-        } catch (err) {
-          toast.error(errorText(err));
-          continue;
-        }
-        await send(() => Service.SendPasted(targets, pastedName(f), data));
+  const sendPastedData = async (files: File[]) => {
+    for (const f of files) {
+      if (f.size > PASTE_MAX_BYTES) {
+        toast.error(t('「{name}」太大，请先保存成文件再发送', { name: f.name || t('粘贴的内容') }));
+        continue;
       }
+      let data: string;
+      try {
+        data = await readDataURL(f);
+      } catch (err) {
+        toast.error(errorText(err));
+        continue;
+      }
+      await send(() => Service.SendPasted(targets, pastedName(f), data));
+    }
+  };
+  const onPaste = (e: ClipboardEvent) => {
+    if (pastedElsewhere(e.target, inputRef.current)) return;
+    const inComposer = e.target === inputRef.current;
+    const dt = e.clipboardData;
+    const files = Array.from(dt?.files ?? []);
+    const uriPaths = fileURIs(dt?.getData?.('text/uri-list') ?? '');
+    const hasFiles = files.length > 0 || uriPaths.length > 0 || Array.from(dt?.types ?? []).includes('Files');
+    // 输入框里粘贴文字照常；输入框外面粘贴时也问一下系统剪贴板（有的系统不把复制的文件报给网页）。
+    if (!hasFiles && inComposer) return;
+    if (hasFiles) e.preventDefault();
+    void (async () => {
+      let paths = uriPaths;
+      if (paths.length === 0) paths = await Platform.ClipboardFiles().catch(() => [] as string[]);
+      if (paths.length === 0 && files.length === 0) {
+        if (hasFiles) toast.error(t('无法读取粘贴的内容'));
+        return;
+      }
+      if (targets.length === 0) {
+        toast.warning(t('先选择要发给哪台设备'));
+        return;
+      }
+      // 复制的文件和文件夹按路径发送（不限大小，文件夹保留结构）；截图之类只有内容的直接发内容。
+      if (paths.length > 0) await send(() => Service.SendFiles(targets, paths));
+      else await sendPastedData(files);
     })();
   };
+  // 整个窗口都接受粘贴：监听器只装一次，每次渲染换成最新的处理函数（目标设备会变）。
+  const pasteRef = useRef(onPaste);
+  pasteRef.current = onPaste;
+  useEffect(() => {
+    const listener = (e: ClipboardEvent) => pasteRef.current(e);
+    window.addEventListener('paste', listener);
+    return () => window.removeEventListener('paste', listener);
+  }, []);
 
   if (others.length === 0) {
     return (
@@ -134,7 +187,7 @@ export function Composer({ conversation, devices }: { conversation: string; devi
     );
   }
   const placeholder =
-    targets.length === 0 ? t('先选择要发给哪台设备') : t('发给{names}… 也可以拖入文件或粘贴图片', { names: quoteNames(names) });
+    targets.length === 0 ? t('先选择要发给哪台设备') : t('发给{names}… 也可以拖入或粘贴文件', { names: quoteNames(names) });
   const disabled = busy || targets.length === 0;
   return (
     <Box sx={{ borderTop: 1, borderColor: 'portide.line', px: 2, py: 1.25, bgcolor: 'portide.bg' }}>
@@ -176,7 +229,7 @@ export function Composer({ conversation, devices }: { conversation: string; devi
           placeholder={placeholder}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={onKeyDown}
-          onPaste={onPaste}
+          inputRef={inputRef}
           inputProps={{ 'aria-label': t('输入要发送的文字') }}
           sx={{ flex: 1, px: 1.5, py: 0.75, minHeight: 36, borderRadius: '10px', border: 1, borderColor: 'portide.line', bgcolor: 'portide.list', fontSize: 14, '&.Mui-focused': { borderColor: 'portide.accent' } }}
         />

@@ -122,3 +122,36 @@ test('removing a device with a relay tells how to change the token', async () =>
   await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: '移除' }));
   expect(await screen.findByRole('status')).toHaveTextContent('在任意一台设备上更新中继，会自动同步到其余设备');
 });
+
+test('browse a shared folder, open a subfolder, pick files and download them', async () => {
+  const user = userEvent.setup();
+  const share = device({ keyId: KEY, canBrowse: true });
+  Service.Devices.mockResolvedValue([self, share]);
+  Service.BrowseShare.mockImplementation(async (_key: string, path: string) =>
+    path === ''
+      ? { name: '资料', path: '', truncated: false, entries: [{ name: '照片', dir: true, size: 0, mtime: 1 }, { name: '报告.pdf', dir: false, size: 2048, mtime: 1 }] }
+      : { name: '资料', path, truncated: false, entries: [{ name: '1.jpg', dir: false, size: 10, mtime: 1 }] },
+  );
+  Service.FetchShare.mockResolvedValue({ total: 10 });
+  renderWithNav(<DeviceDetail />, { device: KEY });
+  await user.click(await screen.findByRole('button', { name: '共享文件夹' }));
+  const dialog = await screen.findByRole('dialog');
+  expect(await within(dialog).findByText('报告.pdf')).toBeInTheDocument();
+  expect(within(dialog).getByRole('button', { name: '下载' })).toBeDisabled();
+
+  await user.click(within(dialog).getByText('照片'));
+  expect(await within(dialog).findByText('1.jpg')).toBeInTheDocument();
+  expect(Service.BrowseShare).toHaveBeenLastCalledWith(KEY, '照片');
+  await user.click(within(dialog).getByText('1.jpg'));
+  await user.click(within(dialog).getByRole('button', { name: '下载' }));
+  expect(Service.FetchShare).toHaveBeenCalledWith(KEY, ['照片/1.jpg']);
+
+  await user.click(within(dialog).getByRole('button', { name: '资料' }));
+  expect(Service.BrowseShare).toHaveBeenLastCalledWith(KEY, '');
+});
+
+test('no shared-folder button for devices that cannot share', async () => {
+  renderWithNav(<DeviceDetail />, { device: KEY });
+  expect(await screen.findByRole('heading', { name: '台式机' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '共享文件夹' })).not.toBeInTheDocument();
+});

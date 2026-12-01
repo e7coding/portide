@@ -1,7 +1,7 @@
 import { ALL_DROP, dropTargets, parseDrop } from './drop';
 import { saveTargets } from './targets';
 
-const dev = (keyId: string, self = false) => ({ keyId, name: keyId, icon: 'laptop', self, online: true, path: 'lan', addr: '', lastSeen: 0, joinedAt: 0, move: '', moveUntil: 0 });
+const dev = (keyId: string, self = false) => ({ keyId, name: keyId, icon: 'laptop', self, online: true, path: 'lan', addr: '', lastSeen: 0, joinedAt: 0, move: '', moveUntil: 0, canBrowse: false });
 const devices = [dev('SELF', true), dev('DESK'), dev('PHON')];
 
 beforeEach(() => localStorage.clear());

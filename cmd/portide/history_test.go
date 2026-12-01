@@ -31,8 +31,8 @@ func TestHistorySummaryAndStatus(t *testing.T) {
 		e                node.HistoryEntry
 		dir, sum, status string
 	}{
-		{text, "← 来自", "文本「今晚 八点 开会，记得带上周报和投影仪的转接头哦」 等 2 段", "已收到"},
-		{files, "→ 发给", "照片/1.jpg 等 2 个文件（2.0 KB） 和 1 段文本", "部分送达"},
+		{text, "← 来自", "文本「今晚 八点 开会，记得带上周报和投影仪的转接头哦」 和另外 1 段", "已收到"},
+		{files, "→ 发给", "照片/1.jpg 和另外 1 个文件（2.0 KB） 和 1 段文本", "部分送达"},
 		{entry(store.MessageOut, store.MessageDone, node.HistoryBody{}), "→ 发给", "（无内容）", "已送达"},
 		{entry(store.MessageOut, store.MessageFailed, node.HistoryBody{}), "→ 发给", "（无内容）", "失败"},
 		{entry(store.MessageIn, store.MessageCancelled, node.HistoryBody{}), "← 来自", "（无内容）", "已取消"},

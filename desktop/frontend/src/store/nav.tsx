@@ -3,7 +3,7 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 
 export type Page = 'timeline' | 'transfers' | 'devices' | 'settings';
-export type SettingsSection = 'general' | 'receive' | 'notify' | 'network' | 'storage' | 'appearance' | 'about';
+export type SettingsSection = 'general' | 'receive' | 'share' | 'notify' | 'network' | 'storage' | 'appearance' | 'about';
 
 export type PairingTab = 'show' | 'enter';
 

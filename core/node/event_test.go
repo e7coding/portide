@@ -77,7 +77,7 @@ func TestAskAndRejectEmitEvents(t *testing.T) {
 	waitStatus(t, laptop, id, store.SendFailed)
 	eventually(t, "send-failed event", func() bool { return len(laptopEvents.all()) == 1 })
 	f := laptopEvents.all()[0]
-	if f.Kind != EventSendFailed || f.PeerName != "台式机" || f.Error != "对方拒绝了" || !strings.HasSuffix(f.Summary, "等 2 个文件") {
+	if f.Kind != EventSendFailed || f.PeerName != "台式机" || f.Error != "对方拒绝了" || !strings.HasSuffix(f.Summary, "和另外 1 个文件") {
 		t.Fatalf("send-failed event = %+v", f)
 	}
 }
@@ -154,7 +154,7 @@ func TestBodySummary(t *testing.T) {
 		want string
 	}{
 		{HistoryBody{Files: []HistoryFile{{Path: "照片/a.jpg"}}}, "a.jpg"},
-		{HistoryBody{Files: []HistoryFile{{Path: "照片/a.jpg"}, {Path: "b.jpg"}, {Path: "c.jpg"}}}, "a.jpg 等 3 个文件"},
+		{HistoryBody{Files: []HistoryFile{{Path: "照片/a.jpg"}, {Path: "b.jpg"}, {Path: "c.jpg"}}}, "a.jpg 和另外 2 个文件"},
 		{HistoryBody{Texts: []string{"你好"}}, "你好"},
 		{HistoryBody{Texts: []string{long}}, strings.Repeat("字", notifyPreviewRunes) + "…"},
 		{HistoryBody{}, ""},

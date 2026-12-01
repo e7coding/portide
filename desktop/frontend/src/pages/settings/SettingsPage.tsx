@@ -7,6 +7,7 @@ import { General, NotifyStartup } from './General';
 import { Network } from './Network';
 import { Receive } from './Receive';
 import { SECTIONS } from './SettingsNav';
+import { Share } from './Share';
 import { Storage } from './Storage';
 
 export function SettingsPage({ state }: { state: State }) {
@@ -20,6 +21,7 @@ export function SettingsPage({ state }: { state: State }) {
         </Typography>
         {nav.section === 'general' && <General state={state} />}
         {nav.section === 'receive' && <Receive />}
+        {nav.section === 'share' && <Share />}
         {nav.section === 'notify' && <NotifyStartup />}
         {nav.section === 'network' && <Network />}
         {nav.section === 'storage' && <Storage state={state} />}

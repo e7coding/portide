@@ -31,6 +31,7 @@ type TransferItem struct {
 	Summary     string `json:"summary"`
 	Status      string `json:"status"` // 发送：pending / sending / interrupted；接收：receiving
 	Paused      bool   `json:"paused"`
+	WaitingWifi bool   `json:"waitingWifi"` // 发送：网络按流量计费、任务超过"等 Wi-Fi"的门槛，连上 Wi-Fi 才发
 	BytesDone   int64  `json:"bytesDone"`
 	BytesTotal  int64  `json:"bytesTotal"`
 	BytesPerSec int64  `json:"bytesPerSec"` // 0 表示没有在传
@@ -72,7 +73,7 @@ func (s *Service) Transfers() (TransferList, error) {
 		item := TransferItem{
 			Key: fmt.Sprintf("o%d", t.ID), Direction: store.MessageOut, ID: t.ID, PeerKey: t.PeerKey, PeerName: it.PeerName,
 			Summary: it.Summary, Status: t.Status, Paused: t.Paused, BytesDone: t.BytesDone, BytesTotal: t.BytesTotal,
-			Error: t.Error, At: it.At,
+			Error: t.Error, At: it.At, WaitingWifi: !t.Paused && n.Held(t.BytesTotal),
 		}
 		if t.Status == store.SendActive && !t.Paused {
 			list.Active++
@@ -94,6 +95,22 @@ func (s *Service) Transfers() (TransferList, error) {
 	}
 	s.speed.prune(now)
 	return list, nil
+}
+
+// SetHoldAbove 设置"大文件等 Wi-Fi"：bytes 大于 0 时总大小超过它的发送任务先不发（正在发的停下、保留进度），
+// 设为 0 恢复。只有 iOS 用：它在网络变成蜂窝时按用户的设置传门槛，回到 Wi-Fi 时传 0。核心还没打开时先记下来。
+func (s *Service) SetHoldAbove(bytes int64) error {
+	s.hold.Store(max(bytes, 0))
+	s.mu.Lock()
+	n := s.n
+	s.mu.Unlock()
+	if n != nil {
+		n.SetHoldAbove(bytes)
+	}
+	if s.cfg.OnChange != nil {
+		s.cfg.OnChange(store.ChangeTransfers)
+	}
+	return nil
 }
 
 // PauseSend 暂停一个还没结束的发送任务（正在发送的会停下来，已经传过去的部分保留）。

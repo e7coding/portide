@@ -15,6 +15,8 @@ const (
 	MemberService = "_portide._udp"
 	// PairService 是邀请进行中时发布的服务类型，实例名为随机串。
 	PairService = "_portide-pair._udp"
+	// DropService 是"发给朋友"进行中时发布的服务类型，实例名为随机串。
+	DropService = "_portide-drop._udp"
 	// Window 是令牌轮换周期。
 	Window = 10 * time.Minute
 )

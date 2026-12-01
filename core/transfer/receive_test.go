@@ -239,7 +239,7 @@ func TestOrphanedJournalDoesNotReserveName(t *testing.T) {
 	r := &Receiver{Store: st}
 	dataB := []byte("second content, not the same as the first")
 	oB := fileOffer(file("big.bin", dataB, time.Now()))
-	r.supersedeOrphans(testPeer, save, oB)
+	r.supersedeOrphans(testPeer, save, "", oB)
 
 	inB, _, err := Accept(oB, opts)
 	must(t, err)
@@ -275,7 +275,7 @@ func TestOrphanedJournalFromDifferentPeerIsNotDropped(t *testing.T) {
 
 	r := &Receiver{Store: st}
 	oB := fileOffer(file("big.bin", []byte("my content"), time.Now()))
-	r.supersedeOrphans(testPeer, save, oB)
+	r.supersedeOrphans(testPeer, save, "", oB)
 
 	inB, _, err := Accept(oB, AcceptOptions{SaveDir: save, Store: st, Peer: testPeer})
 	must(t, err)
@@ -307,7 +307,7 @@ func TestSupersedeOrphansSkipsReceiveInDecisionPhase(t *testing.T) {
 
 	dataB := []byte("second content, not the same as the first")
 	oB := fileOffer(file("big.bin", dataB, time.Now()))
-	r.supersedeOrphans(testPeer, save, oB)
+	r.supersedeOrphans(testPeer, save, "", oB)
 
 	if items, _ := st.IncomingItems(inA.key); len(items) == 0 {
 		t.Fatal("A's journal dropped while it was in the decision phase")

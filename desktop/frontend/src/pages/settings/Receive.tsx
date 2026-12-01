@@ -1,9 +1,9 @@
 // 设置 › 接收（M3c 设计 4.4）：保存位置（友好路径 + 完整路径，"打开""更改"）、接收方式（分段按钮）、
-// 大文件阈值（不适用时变淡并写明原因）、同名文件的说明。
-import { Box, Button, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+// 大文件阈值（不适用时变淡并写明原因）、按类型放进子文件夹（默认关）、同名文件的说明、收到的网页链接自动在浏览器打开（默认关）。
+import { Box, Button, Switch, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import { FolderOpen } from 'lucide-react';
 import { Platform, Service } from '../../api/portide';
-import { useSettings } from '../../api/queries';
+import { usePrefs, useSettings } from '../../api/queries';
 import { useRun } from '../../api/useRun';
 import { fontMono } from '../../theme';
 import { ChoiceField, friendlyPath, SettingRow, SettingsCard, useSave } from './parts';
@@ -22,6 +22,7 @@ export function Receive() {
   const save = useSave();
   const run = useRun();
   const { data: s } = useSettings();
+  const { data: prefs } = usePrefs();
   if (!s) return null;
   const askAbove = s.askAbove > 0 ? s.askAbove : DEFAULT_ASK_ABOVE;
   const changeDir = async () => {
@@ -88,11 +89,33 @@ export function Receive() {
         }
       />
       <SettingRow
+        title={t('按类型放进子文件夹')}
+        hint={t('照片放进"图片"，视频放进"视频"，还有文档、音频、压缩包；一次发来的类型不同或是文件夹时不拆开。只影响之后收到的文件')}
+        control={
+          <Switch
+            checked={s.sortByType}
+            onChange={(e) => void save(() => Service.SetSortByType(e.target.checked))}
+            slotProps={{ input: { 'aria-label': t('按类型放进子文件夹') } }}
+          />
+        }
+      />
+      <SettingRow
         title={t('同名文件')}
         hint={
           <Typography variant="body2" component="span" sx={{ color: 'portide.muted' }}>
             {t('保存位置里已有同名文件时自动改名（例如"报告 (1).pdf"），不会覆盖。')}
           </Typography>
+        }
+      />
+      <SettingRow
+        title={t('收到的网页链接自动在浏览器打开')}
+        hint={t('只在一条消息只有一个 http 或 https 链接时打开，例如从手机发来的网址')}
+        control={
+          <Switch
+            checked={prefs?.openLinks ?? false}
+            onChange={(e) => void save(() => Platform.SetOpenLinks(e.target.checked), ['prefs'])}
+            slotProps={{ input: { 'aria-label': t('收到的网页链接自动在浏览器打开') } }}
+          />
         }
       />
     </SettingsCard>

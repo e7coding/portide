@@ -37,6 +37,8 @@ import (
 const (
 	ALPNMember = "portide/2"
 	ALPNPair   = "portide-pair/2"
+	// ALPNDrop 是一次性发给朋友的连接（不在同一个设备圈），只在本机正在"发给朋友"时开放。
+	ALPNDrop = "portide-drop/1"
 )
 
 // 设备之间的连接：每 5 秒发一次保活，15 秒收不到对方任何包就当作断开（对方突然断网、被系统冻结时，
@@ -51,10 +53,11 @@ var quicConfig = &quic.Config{
 
 // Transport 是一个设备的 QUIC 端点。
 type Transport struct {
-	pairing atomic.Bool
-	udp     *net.UDPConn
-	tr      *quic.Transport
-	ln      *quic.Listener
+	pairing  atomic.Bool
+	dropping atomic.Bool
+	udp      *net.UDPConn
+	tr       *quic.Transport
+	ln       *quic.Listener
 }
 
 // Listen 在 addr（例如 ":7443"）上创建端点。
@@ -71,6 +74,9 @@ func Listen(addr string) (*Transport, error) {
 	base := serverTLS(func(hello *tls.ClientHelloInfo) string {
 		if t.pairing.Load() && slices.Contains(hello.SupportedProtos, ALPNPair) {
 			return ALPNPair
+		}
+		if t.dropping.Load() && slices.Contains(hello.SupportedProtos, ALPNDrop) {
+			return ALPNDrop
 		}
 		return ALPNMember
 	})
@@ -110,6 +116,9 @@ func (t *Transport) Addr() *net.UDPAddr { return t.udp.LocalAddr().(*net.UDPAddr
 // SetPairing 打开或关闭配对 ALPN。
 func (t *Transport) SetPairing(on bool) { t.pairing.Store(on) }
 
+// SetDropping 打开或关闭"发给朋友"的 ALPN。
+func (t *Transport) SetDropping(on bool) { t.dropping.Store(on) }
+
 // Accept 返回下一条已完成握手的入站连接（成员或配对，按 ALPN 区分）。
 func (t *Transport) Accept(ctx context.Context) (*quic.Conn, error) { return t.ln.Accept(ctx) }
 
@@ -128,6 +137,11 @@ var relayQUICConfig = &quic.Config{
 	MaxIdleTimeout:       60 * time.Second,
 	KeepAlivePeriod:      15 * time.Second,
 	HandshakeIdleTimeout: 10 * time.Second,
+}
+
+// DialDrop 以"发给朋友"的 ALPN 连接发送方。对方是谁由配对码确认。
+func (t *Transport) DialDrop(ctx context.Context, addr string) (*quic.Conn, error) {
+	return t.dial(ctx, addr, ALPNDrop)
 }
 
 // DialRelay 用本端点连接中继（TLS 配置由 core/relay 提供，按中继指纹校验）。

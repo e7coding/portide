@@ -67,6 +67,19 @@ var ErrAmbiguousDevice = errors.New("node: more than one device matches")
 // ErrNoSuchDevice 表示没有匹配的设备。
 var ErrNoSuchDevice = errors.New("node: no such device in the circle")
 
+// errHeld 是"大文件等 Wi-Fi"让正在发送的任务停下来所用的原因：处理方式和暂停一样（回到中断状态、保留续传进度）。
+var errHeld = errors.New("node: held until an unmetered network")
+
+// SetHoldAbove 设置"等 Wi-Fi"的门槛：大于 0 时总大小超过 bytes 的发送任务先不开始，正在发的停下来（保留进度），
+// 设回 0 后下一次轮询就接着发。iOS 在网络变成蜂窝（或其他按流量计费的网络）时设置，回到 Wi-Fi 时清零。
+func (n *Node) SetHoldAbove(bytes int64) { n.holdAbove.Store(max(bytes, 0)) }
+
+// Held 报告总大小为 total 的发送任务现在是否要等 Wi-Fi。
+func (n *Node) Held(total int64) bool {
+	h := n.holdAbove.Load()
+	return h > 0 && total > h
+}
+
 // errPaused 是用户暂停任务时取消发送所用的原因：和守护进程关闭一样按连接中断处理，接收方保留临时文件等续传。
 var errPaused = errors.New("node: paused by user")
 
@@ -103,10 +116,16 @@ func (n *Node) FindDevice(query string) (DeviceStatus, error) {
 
 // QueueSend 创建一个发送任务，由守护进程执行；返回任务 ID。
 func (n *Node) QueueSend(peerKey string, p *transfer.Plan) (int64, error) {
+	return n.queueSend(peerKey, p, nil)
+}
+
+// queueSend 同 QueueSend；fetchToken 不为空时这是对方从共享文件夹要的（放进报价，见 share.go）。
+func (n *Node) queueSend(peerKey string, p *transfer.Plan, fetchToken []byte) (int64, error) {
 	o, err := p.Offer(transfer.NewTransferID())
 	if err != nil {
 		return 0, err
 	}
+	o.FetchToken = fetchToken
 	if err := transfer.CheckOffer(o); err != nil {
 		return 0, fmt.Errorf("node: offer would be rejected: %w", err)
 	}
@@ -145,7 +164,7 @@ func (n *Node) runOutgoing(ctx context.Context) {
 		}
 		// 暂停中的任务不开始、也不过期；排队期限从最近一次继续时重新计算（见 Outgoing.QueuedSince）。
 		expired := !running && !task.Paused && now.Sub(task.QueuedSince()) > keep
-		start := !running && !removed && !expired && !task.Cancel && !task.Paused && mc != nil && !now.Before(task.NextAt)
+		start := !running && !removed && !expired && !task.Cancel && !task.Paused && !n.Held(task.BytesTotal) && mc != nil && !now.Before(task.NextAt)
 		if start {
 			d.sending[task.ID] = true
 		}
@@ -259,6 +278,8 @@ func (n *Node) sendTask(ctx context.Context, task store.Outgoing, mc *memberConn
 					cancel(transfer.ErrUserCancel)
 				case err == nil && t.Paused:
 					cancel(errPaused)
+				case n.Held(task.BytesTotal):
+					cancel(errHeld)
 				case errors.Is(err, sql.ErrNoRows):
 					// 命令行已经放弃并删除了任务记录：和用户取消一样处理。
 					cancel(transfer.ErrUserCancel)
@@ -292,6 +313,10 @@ func (n *Node) sendTask(ctx context.Context, task store.Outgoing, mc *memberConn
 		n.recordSend(task.PeerKey, o, srcs, store.MessageFailed, msg)
 		_ = n.store.UpdateOutgoing(task.ID, store.SendFailed, msg)
 		n.opts.Logf(i18n.T("「%s」没有接收 %s：%s"), name, desc, msg)
+	case errors.Is(context.Cause(sctx), errHeld) && err != nil:
+		// 等 Wi-Fi：同暂停，回到中断状态，网络换回来之后的轮询里接着发。
+		_ = n.store.RetryOutgoing(task.ID, task.Attempts, time.Time{}, "")
+		n.opts.Logf(i18n.T("网络按流量计费，向「%s」发送 %s 先停下，等连上 Wi-Fi 再继续"), name, desc)
 	case err != nil && ctx.Err() != nil:
 		// 守护进程正在退出：下次启动、对方连上后续传。
 		_ = n.store.RetryOutgoing(task.ID, task.Attempts, time.Time{}, i18n.T("守护进程已退出"))
@@ -354,6 +379,16 @@ func (n *Node) PendingSourcePaths() ([]string, error) {
 			}
 		}
 	}
+	// 正在等或在发的"发给朋友"也还要用它的文件。
+	n.dropMu.Lock()
+	if d := n.drop; d != nil && (d.Status == DropWaiting || d.Status == DropSending) {
+		for _, s := range d.plan.Sources {
+			if s.Path != "" {
+				out = append(out, s.Path)
+			}
+		}
+	}
+	n.dropMu.Unlock()
 	return out, nil
 }
 

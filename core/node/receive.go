@@ -120,6 +120,9 @@ func (n *Node) SetSaveDir(dir string) error {
 
 // memberName 返回成员的设备名；不认识时返回 KeyID 前缀。
 func (n *Node) memberName(keyID string) string {
+	if name, ok := n.friendName(keyID); ok {
+		return name
+	}
 	c, _ := n.snapshot()
 	if c != nil {
 		if m, ok := c.Member(keyID); ok {
@@ -137,6 +140,12 @@ func (n *Node) newReceiver() *transfer.Receiver {
 	return &transfer.Receiver{
 		Store:  n.store,
 		Decide: n.decideOffer,
+		Subdir: func(peer string, o *pb.Offer) string {
+			if !n.SortByType() {
+				return ""
+			}
+			return sortFolder(o)
+		},
 		OnText: func(peer, text string) {
 			// 文本内容只写进加密的本地历史，不出现在日志里。
 			n.opts.Logf(i18n.T("收到「%s」的一段文本（%d 字），用 portide history 查看"), n.memberName(peer), utf8.RuneCountInString(text))
@@ -187,7 +196,9 @@ func (n *Node) decideOffer(ctx context.Context, peer string, o *pb.Offer, resume
 		n.opts.Logf(i18n.T("继续接收「%s」的 %s"), name, desc)
 		return dir, ""
 	}
-	if !n.ReceivePolicy().needsAsk(total) {
+	// 本机从对方共享文件夹里要的：用户已经挑过了，不再问。
+	// 发给朋友的：用户刚输入了对方的配对码，也不再问。
+	if !n.ReceivePolicy().needsAsk(total) || n.fetched(peer, o) || IsFriend(peer) {
 		n.opts.Logf(i18n.T("开始接收「%s」的 %s"), name, desc)
 		return dir, ""
 	}

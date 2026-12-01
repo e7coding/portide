@@ -19,6 +19,7 @@ type Platform struct {
 	app     *application.App
 	prefs   *prefsStore
 	updates *update.Checker
+	sends   *sendQueue // 右键菜单"用 Portide 发送"送来的路径
 	// onLanguage 在界面语言改变后调用（重写托盘菜单）；托盘建好之后才设置，所以用原子指针。
 	onLanguage atomic.Pointer[func()]
 }
@@ -56,6 +57,11 @@ func (p *Platform) SetLanguage(lang string) (DesktopPrefs, error) {
 // SetUpdateCheck 打开或关闭每天的更新检查。
 func (p *Platform) SetUpdateCheck(on bool) error {
 	return p.prefs.update(func(d *DesktopPrefs) { d.UpdateCheck = on })
+}
+
+// SetOpenLinks 打开或关闭"收到的网页链接自动在浏览器打开"。
+func (p *Platform) SetOpenLinks(on bool) error {
+	return p.prefs.update(func(d *DesktopPrefs) { d.OpenLinks = on })
 }
 
 // CheckUpdate 返回有没有新版本（只提示，不下载）。force 为 false 时是启动时的自动检查：设置里关掉了就只返回上次的结果，
