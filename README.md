@@ -4,7 +4,7 @@ Send files and text between your own devices: phone to laptop, laptop to desktop
 
 [中文说明](README.zh-CN.md)
 
-> **Status: 0.5.2.** Windows, macOS and Linux downloads are on the [releases page](https://github.com/e7coding/portide/releases/latest). The Mac app is signed and notarized by Apple; the Windows installer isn't code-signed yet. There is no official relay yet, so connecting across networks needs a relay you run yourself. The iPhone and iPad app is [on the App Store](https://apps.apple.com/app/portide-file-transfer/id6837886413) (not open source, not available in mainland China), and Android is on the roadmap.
+> **Status: 0.6.0.** Windows, macOS and Linux downloads are on the [releases page](https://github.com/e7coding/portide/releases/latest). The Mac app is signed and notarized by Apple; the Windows installer isn't code-signed yet. There is no official relay yet, so connecting across networks needs a relay you run yourself. The iPhone and iPad app is [on the App Store](https://apps.apple.com/app/portide-file-transfer/id6837886413) (not open source, not available in mainland China), and Android is on the roadmap.
 
 ## What it does
 
